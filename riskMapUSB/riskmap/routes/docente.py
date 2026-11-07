@@ -47,6 +47,9 @@ def cargar_calificaciones(id_grupo):
         resumen = importar_calificaciones(archivo, session["usuario"]["id_usuario"], id_grupo)
         flash(f"Carga completada: {resumen['notas']} notas guardadas, {resumen['creados']} registros creados, "
               f"{resumen['actualizados']} actualizados y {resumen['omitidos']} filas sin notas omitidas.")
+        if resumen["ignoradas"]:
+            flash(f"No se guardó {', '.join(resumen['ignoradas'])}: viene en 0 para todos los estudiantes, "
+                  "así que se tomó como corte aún sin calificar.", "aviso")
     except PermissionError:
         abort(403)
     except ValueError as error:

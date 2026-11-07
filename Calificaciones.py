@@ -3,8 +3,8 @@ Convierte el PDF "Detalle Calificaciones" (pagina web impresa del portal
 academico de Unisimon) a un archivo Excel.
 
 Uso:
-    python pdf_a_excel.py                                  # usa "Detalle Calificaciones.pdf"
-    python pdf_a_excel.py entrada.pdf salida.xlsx
+    python Calificaciones.py                               # usa "Detalle Calificaciones.pdf"
+    python Calificaciones.py entrada.pdf salida.xlsx
 
 Requiere: pip install pdfplumber pandas openpyxl
 """
@@ -18,6 +18,7 @@ RE_NUM = re.compile(r"^\d{1,3}$")
 RE_CODIGO = re.compile(r"^\d{9,12}$")
 RE_CORREO = re.compile(r"^\S+@\S+\.\S+$")
 RE_NOTA = re.compile(r"^\d*\.\d+$")
+NOTAS = ("P1", "P2", "Exa")
 
 
 def columnas_desde_encabezado(words):
@@ -34,7 +35,15 @@ def columnas_desde_encabezado(words):
         "x_estudiante": enc["Estudiante"]["x0"] - 2,
         "x_correo": enc["Correo"]["x0"] - 2,
         "y_encabezado": enc["Estudiante"]["bottom"],
+        # centro horizontal de cada columna de nota, para ubicar cada valor en su columna
+        "x_notas": {c: (enc[c]["x0"] + enc[c]["x1"]) / 2 for c in NOTAS if c in enc},
     }
+
+
+def columna_nota(w, cols):
+    """Columna (P1, P2 o Exa) cuyo encabezado queda más cerca de la palabra."""
+    centro = (w["x0"] + w["x1"]) / 2
+    return min(cols["x_notas"], key=lambda c: abs(cols["x_notas"][c] - centro))
 
 
 def extraer(pdf_path):
@@ -76,7 +85,7 @@ def extraer(pdf_path):
 
             # 2) asignar palabras a la fila correspondiente
             nuevas = [{"#": i["num"], "Código": i["codigo"], "nombre": [],
-                       "Correo": "", "notas": [], "top": i["top"]} for i in inicios]
+                       "Correo": "", "notas": {}, "top": i["top"]} for i in inicios]
 
             for w in words:
                 t, x = w["text"], w["x0"]
@@ -96,7 +105,7 @@ def extraer(pdf_path):
                 elif RE_CORREO.match(t):
                     destino["Correo"] = t
                 elif RE_NOTA.match(t) and x > cols["x_correo"]:
-                    destino["notas"].append(float(t))
+                    destino["notas"][columna_nota(w, cols)] = float(t)
 
             filas.extend(nuevas)
             if volver:
@@ -104,15 +113,12 @@ def extraer(pdf_path):
 
     registros = []
     for f in filas:
-        notas = f["notas"] + [None] * (3 - len(f["notas"]))
         registros.append({
             "#": f["#"],
             "Código": f["Código"],
             "Estudiante": " ".join(f["nombre"]),
             "Correo": f["Correo"],
-            "P1": notas[0],
-            "P2": notas[1],
-            "Exa": notas[2],
+            **{c: f["notas"].get(c) for c in NOTAS},
         })
     return pd.DataFrame(registros)
 

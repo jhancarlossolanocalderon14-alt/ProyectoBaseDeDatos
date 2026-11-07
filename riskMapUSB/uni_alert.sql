@@ -49,7 +49,11 @@ CREATE TABLE `calificacion` (
   `id_grupo` int(11) NOT NULL,
   `corte_1` decimal(3,2) DEFAULT NULL,
   `corte_2` decimal(3,2) DEFAULT NULL,
-  `corte_3` decimal(3,2) DEFAULT NULL
+  `corte_3` decimal(3,2) DEFAULT NULL,
+  -- Escala de notas 0,0 a 5,0 (NULL = corte sin nota)
+  CONSTRAINT `chk_calificacion_corte_1` CHECK (`corte_1` BETWEEN 0 AND 5),
+  CONSTRAINT `chk_calificacion_corte_2` CHECK (`corte_2` BETWEEN 0 AND 5),
+  CONSTRAINT `chk_calificacion_corte_3` CHECK (`corte_3` BETWEEN 0 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -62,7 +66,8 @@ CREATE TABLE `docente` (
   `id_docente` int(11) NOT NULL,
   `cod_docente` varchar(50) NOT NULL,
   `nombre` varchar(100) NOT NULL,
-  `correo` varchar(100) NOT NULL
+  `correo` varchar(100) NOT NULL,
+  `id_usuario` int(11) DEFAULT NULL COMMENT 'Cuenta con la que el docente entra a la aplicación'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -175,6 +180,7 @@ ALTER TABLE `asignatura`
 --
 ALTER TABLE `calificacion`
   ADD PRIMARY KEY (`id_calificacion`),
+  ADD UNIQUE KEY `uq_calificacion_estudiante_grupo` (`id_estudiante`, `id_grupo`),
   ADD KEY `id_estudiante` (`id_estudiante`),
   ADD KEY `id_grupo` (`id_grupo`);
 
@@ -183,7 +189,8 @@ ALTER TABLE `calificacion`
 --
 ALTER TABLE `docente`
   ADD PRIMARY KEY (`id_docente`),
-  ADD UNIQUE KEY `cod_docente` (`cod_docente`);
+  ADD UNIQUE KEY `cod_docente` (`cod_docente`),
+  ADD UNIQUE KEY `uq_docente_usuario` (`id_usuario`);
 
 --
 -- Indices de la tabla `estudiante`
@@ -208,6 +215,7 @@ ALTER TABLE `grupo`
 --
 ALTER TABLE `grupo_estudiante`
   ADD PRIMARY KEY (`id_grupo_estudiante`),
+  ADD UNIQUE KEY `uq_grupo_estudiante` (`id_grupo`, `id_estudiante`),
   ADD KEY `id_grupo` (`id_grupo`),
   ADD KEY `id_estudiante` (`id_estudiante`);
 
@@ -216,6 +224,7 @@ ALTER TABLE `grupo_estudiante`
 --
 ALTER TABLE `inasistencia`
   ADD PRIMARY KEY (`id_inasistencia`),
+  ADD UNIQUE KEY `uq_inasistencia_estudiante_grupo` (`id_estudiante`, `id_grupo`),
   ADD KEY `id_estudiante` (`id_estudiante`),
   ADD KEY `id_grupo` (`id_grupo`);
 
@@ -293,34 +302,42 @@ ALTER TABLE `programa`
 
 --
 -- Restricciones para tablas volcadas
+-- ON DELETE RESTRICT: no se puede borrar un registro mientras tenga datos ligados
+-- (protege el historial de notas e inasistencias). Solo grupo_estudiante borra en cascada.
 --
 
 --
 -- Filtros para la tabla `asignatura`
 --
 ALTER TABLE `asignatura`
-  ADD CONSTRAINT `asignatura_ibfk_1` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `asignatura_ibfk_1` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Filtros para la tabla `calificacion`
 --
 ALTER TABLE `calificacion`
-  ADD CONSTRAINT `calificacion_ibfk_1` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `calificacion_ibfk_2` FOREIGN KEY (`id_grupo`) REFERENCES `grupo` (`id_grupo`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `calificacion_ibfk_1` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `calificacion_ibfk_2` FOREIGN KEY (`id_grupo`) REFERENCES `grupo` (`id_grupo`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `docente`
+--
+ALTER TABLE `docente`
+  ADD CONSTRAINT `docente_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Filtros para la tabla `estudiante`
 --
 ALTER TABLE `estudiante`
-  ADD CONSTRAINT `estudiante_ibfk_1` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `estudiante_ibfk_1` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Filtros para la tabla `grupo`
 --
 ALTER TABLE `grupo`
-  ADD CONSTRAINT `grupo_ibfk_1` FOREIGN KEY (`id_asignatura`) REFERENCES `asignatura` (`id_asignatura`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `grupo_ibfk_2` FOREIGN KEY (`id_periodo`) REFERENCES `periodo` (`id_periodo`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `grupo_ibfk_3` FOREIGN KEY (`id_docente`) REFERENCES `docente` (`id_docente`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `grupo_ibfk_1` FOREIGN KEY (`id_asignatura`) REFERENCES `asignatura` (`id_asignatura`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `grupo_ibfk_2` FOREIGN KEY (`id_periodo`) REFERENCES `periodo` (`id_periodo`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `grupo_ibfk_3` FOREIGN KEY (`id_docente`) REFERENCES `docente` (`id_docente`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 --
 -- Filtros para la tabla `grupo_estudiante`
@@ -333,8 +350,8 @@ ALTER TABLE `grupo_estudiante`
 -- Filtros para la tabla `inasistencia`
 --
 ALTER TABLE `inasistencia`
-  ADD CONSTRAINT `inasistencia_ibfk_1` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON DELETE CASCADE ON UPDATE CASCADE,
-  ADD CONSTRAINT `inasistencia_ibfk_2` FOREIGN KEY (`id_grupo`) REFERENCES `grupo` (`id_grupo`) ON DELETE CASCADE ON UPDATE CASCADE;
+  ADD CONSTRAINT `inasistencia_ibfk_1` FOREIGN KEY (`id_estudiante`) REFERENCES `estudiante` (`id_estudiante`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `inasistencia_ibfk_2` FOREIGN KEY (`id_grupo`) REFERENCES `grupo` (`id_grupo`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- Filtros para la tabla `usuario`
 ALTER TABLE `usuario`

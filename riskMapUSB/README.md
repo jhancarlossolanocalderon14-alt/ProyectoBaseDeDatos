@@ -20,9 +20,12 @@ con `PORT=5002 python3 app.py`.
 
 ## Base de datos y primera cuenta
 
-1. Iniciar MySQL o MariaDB y comprobar los parámetros de `BASE_DATOS` en
-   `riskmap/config.py`: servidor `127.0.0.1`, puerto `3306`, usuario `root`, contraseña
-   vacía y base `uni_alert`. Ajustarlos si la instalación local usa otros valores.
+1. Iniciar MySQL o MariaDB. Por defecto la aplicación usa servidor `127.0.0.1`,
+   puerto `3306`, usuario `root`, contraseña vacía y base `uni_alert`. Si tu
+   instalación usa otros valores, defínelos con las variables de entorno `DB_HOST`,
+   `DB_PORT`, `DB_USER`, `DB_PASS` y `DB_NAME` (por ejemplo, en PowerShell:
+   `$env:DB_PORT = "3307"`). Opcionalmente, `FLASK_SECRET_KEY` fija la clave de
+   sesión; si no se define, se genera una y se guarda en `instance/secret_key`.
 2. Solo en una base nueva, importar `uni_alert.sql` mediante phpMyAdmin o el
    cliente de MySQL. Si las tablas ya existen, conservarlas: no volver a importar
    el archivo sobre ellas. La aplicación crea la tabla `usuario` si falta.
@@ -58,9 +61,13 @@ disponible desde las tablas `grupo`, `estudiante` y `grupo_estudiante`.
 
 El profesor puede abrir **Calificaciones** desde el menú o desde su página de
 inicio. Solo aparecen los grupos cuyo `id_docente` corresponde a un registro de
-`docente` con el mismo correo de su cuenta `usuario`. El administrador debe
-mantener esos correos coincidentes y asignar el docente al grupo. La asignación y
-el rol se verifican contra la base de datos al consultar y al guardar.
+`docente` ligado a su cuenta mediante `docente.id_usuario`. Al crear la cuenta de
+un profesor, el administrador debe abrir la tabla **docente**, editar el registro
+y elegir la cuenta en el campo `id_usuario` (cada cuenta solo puede ligarse a un
+docente). La asignación y el rol se verifican contra la base de datos al
+consultar y al guardar. En bases anteriores a este cambio, aplicar
+`migraciones/003_docente_usuario.sql`, que liga automáticamente los docentes cuyo
+correo coincide con una cuenta de profesor.
 
 Selecciona el grupo para ver el detalle de notas y cargar un `.xlsx` con las
 columnas **#**, **Código**, **Estudiante**, **Correo**, **P1**, **P2** y **Exa**.
@@ -70,9 +77,12 @@ guardar `corte_1`, `corte_2` y `corte_3`. Las columnas **#**, **Estudiante** y
 admiten archivos con solo **Código** y una o más columnas de notas.
 Se detectan encabezados en las primeras tres filas. Los
 códigos deben guardarse como texto si tienen ceros iniciales. Las notas admiten
-coma o punto decimal, hasta dos decimales y valores entre 0 y 9,99, según la
-capacidad de las columnas `DECIMAL(3,2)` del esquema actual; no se infiere una
-escala académica distinta.
+coma o punto decimal, hasta dos decimales y valores entre 0,0 y 5,0 (escala
+definida en `NOTA_MINIMA`/`NOTA_MAXIMA` de `riskmap/constants.py`; la base también
+la exige con restricciones `CHECK`). El portal académico muestra 0.0 en los cortes
+que aún no se han calificado: si una columna viene en 0 para **todos** los
+estudiantes del archivo (sin celdas vacías, con al menos dos estudiantes), se toma
+como corte sin calificar y no se guarda; un 0 real de un estudiante sí se guarda.
 
 Cada nota presente reemplaza la del mismo corte; las celdas vacías conservan las
 notas anteriores. Las filas sin notas se omiten. Solo se aceptan estudiantes ya
@@ -85,8 +95,8 @@ La carga guarda los cortes que tengan nota y conserva los demás; no calcula
 notas acumuladas ni selecciona automáticamente el siguiente corte.
 
 Si aparece el formulario con un error de conexión, verificar que MySQL esté
-iniciado y que su puerto coincida con `riskmap/config.py`. El encabezado del volcado SQL
-menciona el puerto 3307; la configuración actual de la aplicación usa 3306.
+iniciado y que su puerto coincida con `DB_PORT` (3306 si no se define). El encabezado
+del volcado SQL menciona el puerto 3307 (XAMPP); en ese caso usa `$env:DB_PORT = "3307"`.
 
 
 ## Estructura del proyecto
@@ -123,7 +133,7 @@ tests/test_app.py              # Comprobaciones con base de datos simulada
 
 El comando para crear el administrador y las direcciones de las páginas se
 mantienen. `extract.py` reexporta los servicios para conservar compatibilidad;
-la configuración de MySQL se modifica ahora en `riskmap/config.py`.
+la configuración de MySQL se toma de las variables de entorno `DB_*` (ver `riskmap/config.py`).
 
 Para ejecutar las comprobaciones sin modificar la base de datos:
 

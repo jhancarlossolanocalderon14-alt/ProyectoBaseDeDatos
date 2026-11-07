@@ -4,9 +4,11 @@ from decimal import Decimal, InvalidOperation
 
 import pandas as pd
 
+from ..constants import NOTA_MAXIMA, NOTA_MINIMA
 from ..database import conectar
 
 CORTES = {"P1": "corte_1", "P2": "corte_2", "Exa": "corte_3"}
+MINIMA, MAXIMA = Decimal(NOTA_MINIMA), Decimal(NOTA_MAXIMA)
 
 
 def leer_calificaciones(archivo):
@@ -25,8 +27,9 @@ def leer_calificaciones(archivo):
     if any(nombres.count(columna) != 1 for columna in relevantes):
         raise ValueError("Los encabezados Código, P1, P2 y Exa no deben repetirse.")
     posiciones = {columna: nombres.index(columna) for columna in relevantes}
-    registros, codigos = [], set()
-    omitidos = 0
+
+    # 1) Valida cada nota y guarda todas las filas, con o sin notas.
+    filas = []
     for numero, fila in enumerate(datos.iloc[encabezado + 1:].itertuples(index=False, name=None), start=encabezado + 2):
         notas = {}
         for corte in relevantes[1:]:
@@ -37,15 +40,29 @@ def leer_calificaciones(archivo):
                 nota = Decimal(valor.replace(",", "."))
             except InvalidOperation:
                 raise ValueError(f"Nota inválida en la fila {numero}, columna {corte}.") from None
-            if not nota.is_finite() or not Decimal("0") <= nota <= Decimal("9.99"):
-                raise ValueError(f"La nota de {corte} en la fila {numero} debe estar entre 0 y 9,99.")
+            if not nota.is_finite() or not MINIMA <= nota <= MAXIMA:
+                raise ValueError(f"La nota de {corte} en la fila {numero} debe estar entre "
+                                 f"{NOTA_MINIMA} y {NOTA_MAXIMA},0.")
             if nota != nota.quantize(Decimal("0.01")):
                 raise ValueError(f"La nota de {corte} en la fila {numero} debe tener como máximo dos decimales.")
-            notas[CORTES[corte]] = nota
+            notas[corte] = nota
+        filas.append((numero, fila[posiciones["Código"]].strip(), notas))
+
+    # 2) El portal muestra 0.0 en los cortes que aún no se han calificado. Si TODOS los
+    #    estudiantes del archivo tienen exactamente 0 en una columna (sin celdas vacías),
+    #    esa columna se toma como "sin calificar" y no se guarda. Un 0 real suelto se conserva.
+    con_codigo = [notas for _, codigo, notas in filas if codigo]
+    ignoradas = [corte for corte in relevantes[1:]
+                 if len(con_codigo) >= 2 and all(notas.get(corte) == 0 for notas in con_codigo)]
+
+    # 3) Arma los registros a guardar.
+    registros, codigos = [], set()
+    omitidos = 0
+    for numero, codigo, notas in filas:
+        notas = {CORTES[c]: nota for c, nota in notas.items() if c not in ignoradas}
         if not notas:
             omitidos += 1
             continue
-        codigo = fila[posiciones["Código"]].strip()
         if not codigo:
             raise ValueError(f"Falta el código del estudiante en la fila {numero}.")
         if codigo.casefold() in codigos:
@@ -53,15 +70,18 @@ def leer_calificaciones(archivo):
         codigos.add(codigo.casefold())
         registros.append((numero, codigo, notas))
     if not registros:
+        if ignoradas:
+            raise ValueError(f"El archivo no contiene calificaciones para cargar: {', '.join(ignoradas)} "
+                             "viene(n) en 0 para todos los estudiantes (sin calificar).")
         raise ValueError("El archivo no contiene calificaciones para cargar.")
-    return registros, omitidos
+    return registros, omitidos, ignoradas
 
 
 def importar_calificaciones(archivo, id_usuario, id_grupo):
-    registros, omitidos = leer_calificaciones(archivo)
+    registros, omitidos, ignoradas = leer_calificaciones(archivo)
     conexion = conectar()
     cursor = None
-    resumen = {"creados": 0, "actualizados": 0, "notas": 0, "omitidos": omitidos}
+    resumen = {"creados": 0, "actualizados": 0, "notas": 0, "omitidos": omitidos, "ignoradas": ignoradas}
     try:
         cursor = conexion.cursor(dictionary=True)
         obtener_grupo_docente(cursor, id_usuario, id_grupo, bloquear=True)
@@ -103,11 +123,11 @@ def importar_calificaciones(archivo, id_usuario, id_grupo):
         conexion.close()
 
 
-# El esquema actual relaciona la cuenta con el docente mediante su correo.
+# La cuenta se liga al docente con docente.id_usuario (no por correo, que puede cambiar).
 GRUPOS_DOCENTE = """
     FROM grupo g
     JOIN docente d ON d.id_docente = g.id_docente
-    JOIN usuario u ON LOWER(TRIM(u.correo)) = LOWER(TRIM(d.correo))
+    JOIN usuario u ON u.id_usuario = d.id_usuario
     JOIN asignatura a ON a.id_asignatura = g.id_asignatura
     JOIN periodo p ON p.id_periodo = g.id_periodo
     WHERE u.id_usuario = %s AND u.rol = 'profesor'

@@ -1,9 +1,17 @@
 import mysql.connector
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
+from ..auth import CAMPOS_SESION
 from ..database import conectar, asegurar_tabla_usuarios
 
 bp = Blueprint("auth", __name__)
+
+
+def destino_seguro(siguiente):
+    """Ruta interna a la que volver tras iniciar sesión; nunca un sitio externo."""
+    if siguiente and siguiente.startswith("/") and not siguiente.startswith(("//", "/\\")):
+        return siguiente
+    return url_for("main.inicio")
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -26,8 +34,8 @@ def login():
             conexion.close()
         if cuenta and check_password_hash(cuenta["password_hash"], clave):
             session.clear()
-            session["usuario"] = {k: cuenta[k] for k in ("id_usuario", "nombre", "correo", "rol", "id_programa")}
-            return redirect(url_for("main.inicio"))
+            session["usuario"] = {k: cuenta[k] for k in CAMPOS_SESION}
+            return redirect(destino_seguro(request.args.get("siguiente")))
         flash("Correo o contraseña incorrectos.", "error")
     return render_template("auth/login.html", titulo="Iniciar sesión")
 

@@ -63,7 +63,7 @@ class CalificacionesTests(unittest.TestCase):
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
             CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, correo TEXT, rol TEXT);
-            CREATE TABLE docente (id_docente INTEGER PRIMARY KEY, correo TEXT);
+            CREATE TABLE docente (id_docente INTEGER PRIMARY KEY, correo TEXT, id_usuario INTEGER);
             CREATE TABLE asignatura (id_asignatura INTEGER PRIMARY KEY, nombre TEXT);
             CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, nombre TEXT);
             CREATE TABLE grupo (id_grupo INTEGER PRIMARY KEY, cod_grupo TEXT, nombre TEXT,
@@ -73,7 +73,7 @@ class CalificacionesTests(unittest.TestCase):
             CREATE TABLE calificacion (id_calificacion INTEGER PRIMARY KEY, id_estudiante INTEGER,
                                       id_grupo INTEGER, corte_1 NUMERIC, corte_2 NUMERIC, corte_3 NUMERIC);
             INSERT INTO usuario VALUES (1, ' docente@test.co ', 'profesor'), (2, 'otro@test.co', 'profesor');
-            INSERT INTO docente VALUES (1, 'DOCENTE@test.co'), (2, 'otro@test.co');
+            INSERT INTO docente VALUES (1, 'DOCENTE@test.co', 1), (2, 'otro@test.co', 2);
             INSERT INTO asignatura VALUES (1, 'Matemáticas');
             INSERT INTO periodo VALUES (1, '2026-2');
             INSERT INTO grupo VALUES (1, 'G01', 'Grupo A', 1, 1, 1), (2, 'G02', 'Grupo B', 2, 1, 1);
@@ -85,6 +85,10 @@ class CalificacionesTests(unittest.TestCase):
         parche = patch("riskmap.services.calificaciones.conectar", return_value=ConexionTemporal(self.db))
         parche.start()
         self.addCleanup(parche.stop)
+        # La sesión de prueba no está en MySQL: se acepta tal como está.
+        sesion = patch("riskmap.auth.cuenta_actual", side_effect=lambda usuario: usuario)
+        sesion.start()
+        self.addCleanup(sesion.stop)
         self.app = create_app()
         self.app.config.update(TESTING=True, SECRET_KEY="pruebas")
         self.client = self.app.test_client()
@@ -108,7 +112,7 @@ class CalificacionesTests(unittest.TestCase):
     def test_inserts_updates_preserves_blanks_and_zero_and_is_repeatable(self):
         filas = [["001", "", "4,25", 0], ["002", 3.8, "", ""]]
         resumen = importar_calificaciones(excel(filas, fila_encabezado=2), 1, 1)
-        self.assertEqual(resumen, {"creados": 1, "actualizados": 1, "notas": 3, "omitidos": 0})
+        self.assertEqual(resumen, {"creados": 1, "actualizados": 1, "notas": 3, "omitidos": 0, "ignoradas": []})
         self.assertEqual(self.notas(), [(10, 1, 3.5, 4.25, 0), (11, 1, 3.8, None, None)])
         resumen = importar_calificaciones(excel(filas), 1, 1)
         self.assertEqual(resumen["creados"], 0)
@@ -148,13 +152,47 @@ class CalificacionesTests(unittest.TestCase):
                  excel([["001", 4], ["001", 5]], ("Código", "P1")),
                  excel([["", 4]], ("Código", "P1"))]
         casos += [excel([["001", valor]], ("Código", "P1"))
-                  for valor in ("texto", "NaN", "Infinity", "-1", "10", "4.123")]
+                  for valor in ("texto", "NaN", "Infinity", "-1", "10", "4.123", "5.01", "9.99")]
         for archivo in casos:
             with self.subTest(archivo=archivo), self.assertRaises(ValueError):
                 leer_calificaciones(archivo)
-        registros, omitidos = leer_calificaciones(excel([["001", ""], ["002", "0"]], ("Código", "P1")))
-        self.assertEqual(omitidos, 1)
+        registros, omitidos, ignoradas = leer_calificaciones(excel([["001", ""], ["002", "0"]], ("Código", "P1")))
+        self.assertEqual((omitidos, ignoradas), (1, []))
         self.assertEqual(registros[0][1:], ("002", {"corte_1": Decimal("0")}))
+        registros, _, _ = leer_calificaciones(excel([["001", "5"], ["002", "5,0"]], ("Código", "P1")))
+        self.assertEqual([r[2]["corte_1"] for r in registros], [Decimal("5"), Decimal("5.0")])
+
+    def test_upload_page_explains_ignored_columns(self):
+        self.login()
+        respuesta = self.client.post("/docente/grupos/1/calificaciones", data={
+            "archivo": (excel([["001", 4, 0, ""], ["002", 3, 0, ""]]), "notas.xlsx")}, follow_redirects=True)
+        html = respuesta.get_data(as_text=True)
+        self.assertIn("Carga completada", html)
+        self.assertIn("No se guardó P2", html)
+        self.assertIn("Notas entre 0,0 y 5,0", html)
+
+    def test_columns_all_zero_are_treated_as_not_graded(self):
+        # Como el PDF del portal: P1 calificado, P2 y Exa en 0.0 para todos.
+        filas = [["001", "4,8", "0.0", "0.0"], ["002", "2.7", "0.0", "0.0"]]
+        registros, omitidos, ignoradas = leer_calificaciones(excel(filas))
+        self.assertEqual(ignoradas, ["P2", "Exa"])
+        self.assertEqual([r[2] for r in registros], [{"corte_1": Decimal("4.8")}, {"corte_1": Decimal("2.7")}])
+        resumen = importar_calificaciones(excel(filas), 1, 1)
+        self.assertEqual(resumen["ignoradas"], ["P2", "Exa"])
+        # La nota P2 = 4 que Ana ya tenía no se pisa con el 0 falso.
+        self.assertEqual(self.notas(), [(10, 1, 4.8, 4, None), (11, 1, 2.7, None, None)])
+
+        # Un 0 real se conserva si otro estudiante tiene nota o la celda vacía.
+        for filas in ([["001", "0", ""], ["002", "3", ""]], [["001", "0", ""], ["002", "", ""]]):
+            with self.subTest(filas=filas):
+                registros, _, ignoradas = leer_calificaciones(excel(filas, ("Código", "P1", "P2")))
+                self.assertEqual(ignoradas, [])
+                self.assertEqual(registros[0][2], {"corte_1": Decimal("0")})
+        # Un solo estudiante con 0 no basta para suponer que el corte no se calificó.
+        self.assertEqual(leer_calificaciones(excel([["001", "0"]], ("Código", "P1")))[2], [])
+        # Si todo viene en 0, no hay nada que guardar y se explica por qué.
+        with self.assertRaisesRegex(ValueError, "sin calificar"):
+            leer_calificaciones(excel([["001", "0", "0"], ["002", "0", "0"]], ("Código", "P1", "P2")))
 
     def test_pages_and_successful_upload_show_saved_detail(self):
         self.login()
@@ -192,6 +230,11 @@ class CalificacionesTests(unittest.TestCase):
                 respuesta = self.client.post("/docente/grupos/1/calificaciones", data=datos, follow_redirects=True)
             self.assertIn("No se pudo", respuesta.get_data(as_text=True))
             self.assertEqual(self.notas(), [(10, 1, 3.5, 4, None)])
+        # El enlace es docente.id_usuario: cambiar el correo no quita ni da acceso.
         self.db.execute("UPDATE docente SET correo = 'cambiado@test.co' WHERE id_docente = 1")
+        self.db.execute("UPDATE usuario SET correo = 'otro@test.co' WHERE id_usuario = 1")
+        self.db.commit()
+        self.assertEqual([g["id_grupo"] for g in listar_grupos_docente(1)], [1])
+        self.db.execute("UPDATE docente SET id_usuario = NULL WHERE id_docente = 1")
         self.db.commit()
         self.assertIn("No tienes grupos asignados", self.client.get("/docente/calificaciones").get_data(as_text=True))

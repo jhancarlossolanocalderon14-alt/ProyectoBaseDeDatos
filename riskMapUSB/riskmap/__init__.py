@@ -3,12 +3,37 @@
 import os
 import secrets
 from flask import Flask, session
-from .constants import ETIQUETAS_ROL
+from .constants import ETIQUETAS_ROL, NOTA_MAXIMA, NOTA_MINIMA
+
+
+def clave_secreta(app):
+    """FLASK_SECRET_KEY si existe; si no, una clave generada una vez y guardada en instance/.
+
+    Así las sesiones no se pierden cada vez que el servidor se reinicia.
+    """
+    if os.environ.get("FLASK_SECRET_KEY"):
+        return os.environ["FLASK_SECRET_KEY"]
+    ruta = os.path.join(app.instance_path, "secret_key")
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            clave = archivo.read().strip()
+        if clave:
+            return clave
+    except FileNotFoundError:
+        pass
+    clave = secrets.token_hex(32)
+    try:
+        os.makedirs(app.instance_path, exist_ok=True)
+        with open(ruta, "w", encoding="utf-8") as archivo:
+            archivo.write(clave)
+    except OSError:
+        app.logger.warning("No se pudo guardar la clave secreta; las sesiones se perderán al reiniciar.")
+    return clave
 
 
 def create_app():
     app = Flask(__name__)
-    app.secret_key = os.environ.get("FLASK_SECRET_KEY", secrets.token_hex(32))
+    app.secret_key = clave_secreta(app)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 
     from .routes.auth import bp as auth_bp
@@ -16,6 +41,9 @@ def create_app():
     from .routes.admin import bp as admin_bp
     from .routes.docente import bp as docente_bp
     from .cli import crear_admin
+    from . import csrf
+
+    csrf.iniciar(app)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
@@ -25,6 +53,7 @@ def create_app():
 
     @app.context_processor
     def contexto_plantillas():
-        return {"usuario": session.get("usuario"), "roles": ETIQUETAS_ROL}
+        return {"usuario": session.get("usuario"), "roles": ETIQUETAS_ROL,
+                "nota_minima": NOTA_MINIMA, "nota_maxima": NOTA_MAXIMA}
 
     return app

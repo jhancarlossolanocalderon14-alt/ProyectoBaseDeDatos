@@ -1,0 +1,9 @@
+# Dependencias de los scripts de la raíz (la app web tiene las suyas en riskMapUSB/requirements.txt)
+pdfplumber      # Calificaciones.py, inasistencia.py (leer PDF)
+pandas          # Calificaciones.py, Conect BD.py
+openpyxl        # Excel
+SQLAlchemy      # Conect BD.py
+PyMySQL         # driver de MySQL para SQLAlchemy (Conect BD.py)
+mysql-connector-python  # Cambios a BD.py (usa riskMapUSB/carga_inasistencias.py)
+cryptography    # requerido por MySQL 8 para autenticarse con PyMySQL
+requests        # Conect BD.py (API de GitHub)

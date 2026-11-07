@@ -11,6 +11,7 @@
     <p class="notice">Para cargar estudiantes debe haber al menos un grupo y un programa registrados.</p>
   {% endif %}
   <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.cargar_estudiantes_grupo') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="id_grupo">Grupo de destino</label>
     <select id="id_grupo" name="id_grupo" required>
       <option value="">Selecciona un grupo</option>

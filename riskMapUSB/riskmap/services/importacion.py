@@ -1,14 +1,15 @@
 """Importa estudiantes desde un archivo Excel a la base uni_alert."""
 
 import pandas as pd
-import mysql.connector
 
-from ..config import BASE_DATOS
 from ..database import conectar
 
 
-def importar_estudiantes_grupo(archivo, id_grupo, id_programa):
-    """Crea estudiantes y los vincula al grupo en una sola transacción."""
+def leer_estudiantes(archivo):
+    """Lee y valida el Excel de estudiantes. Devuelve [(codigo, nombre, correo), ...].
+
+    Todo se lee como texto para no perder ceros a la izquierda en los códigos.
+    """
     df = pd.read_excel(archivo, dtype=str, keep_default_na=False)
     columnas = ["Código", "Estudiante", "Correo"]
     faltantes = [col for col in columnas if col not in df.columns]
@@ -26,6 +27,12 @@ def importar_estudiantes_grupo(archivo, id_grupo, id_programa):
             raise ValueError(f"Los datos de la fila {numero_fila} exceden la longitud permitida: "
                              "Código (50), Estudiante (100), Correo (100).")
         estudiantes.append((codigo, nombre, correo))
+    return estudiantes
+
+
+def importar_estudiantes_grupo(archivo, id_grupo, id_programa):
+    """Crea estudiantes y los vincula al grupo en una sola transacción."""
+    estudiantes = leer_estudiantes(archivo)
 
     conexion = conectar()
     cursor = None
@@ -77,7 +84,7 @@ def importar_estudiantes_grupo(archivo, id_grupo, id_programa):
 
 def listar_programas():
     """Devuelve los programas registrados para mostrarlos en la interfaz."""
-    conexion = mysql.connector.connect(**BASE_DATOS)
+    conexion = conectar()
     try:
         cursor = conexion.cursor()
         try:
@@ -94,15 +101,9 @@ def importar_estudiantes(archivo, id_programa=1):
 
     Devuelve un resumen. Los errores se propagan para que la interfaz los muestre.
     """
-    df = pd.read_excel(archivo)
-    columnas = ["Código", "Estudiante", "Correo"]
-    faltantes = [col for col in columnas if col not in df.columns]
-    if faltantes:
-        raise ValueError("Faltan columnas requeridas: " + ", ".join(faltantes))
-    if df.empty:
-        raise ValueError("El archivo Excel no contiene estudiantes.")
+    estudiantes = leer_estudiantes(archivo)
 
-    conexion = mysql.connector.connect(**BASE_DATOS)
+    conexion = conectar()
     cursor = None
     nuevos = 0
     existentes = 0
@@ -117,17 +118,7 @@ def importar_estudiantes(archivo, id_programa=1):
                 f"No existe el programa con ID {id_programa}. Selecciona un programa registrado."
             )
 
-        for numero_fila, fila in df.iterrows():
-            if any(pd.isna(fila[col]) for col in columnas):
-                raise ValueError(f"Hay datos vacíos en la fila {numero_fila + 2}.")
-
-            valor_codigo = str(fila["Código"]).strip()
-            codigo = valor_codigo[:-2] if valor_codigo.endswith(".0") else valor_codigo
-            nombre = str(fila["Estudiante"]).strip()
-            correo = str(fila["Correo"]).strip()
-            if not codigo or not nombre or not correo:
-                raise ValueError(f"Hay datos incompletos en la fila {numero_fila + 2}.")
-
+        for codigo, nombre, correo in estudiantes:
             cursor.execute(
                 "SELECT id_estudiante FROM estudiante WHERE cod_estudiante = %s",
                 (codigo,),
@@ -145,7 +136,7 @@ def importar_estudiantes(archivo, id_programa=1):
             nuevos += 1
 
         conexion.commit()
-        return {"procesados": len(df), "nuevos": nuevos, "existentes": existentes}
+        return {"procesados": len(estudiantes), "nuevos": nuevos, "existentes": existentes}
     except Exception:
         conexion.rollback()
         raise

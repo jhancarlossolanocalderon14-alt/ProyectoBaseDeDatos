@@ -17,7 +17,7 @@
     </form>
   {% else %}
     <p class="notice">No tienes grupos asignados. Solicita al administrador que compruebe tus grupos
-      y que tu cuenta y tu registro docente tengan el mismo correo.</p>
+      y que tu cuenta esté ligada a tu registro docente (campo id_usuario de la tabla docente).</p>
   {% endif %}
 </section>
 {% if grupo %}
@@ -32,9 +32,11 @@
   <p>Las notas presentes reemplazan las guardadas del mismo corte. Las celdas vacías conservan las notas anteriores.
     Solo se aceptan estudiantes vinculados a este grupo. Si ocurre un error, se cancela toda la carga.</p>
   <form method="post" action="{{ url_for('docente.cargar_calificaciones', id_grupo=grupo.id_grupo) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="archivo">Archivo Excel (.xlsx)</label>
     <input id="archivo" name="archivo" type="file" accept=".xlsx" aria-describedby="formato-notas" required>
-    <p id="formato-notas" class="muted">Notas entre 0 y 9,99, con hasta dos decimales. Se admite coma o punto decimal.
+    <p id="formato-notas" class="muted">Notas entre {{ nota_minima }},0 y {{ nota_maxima }},0, con hasta dos decimales. Se admite coma o punto decimal.
+      Si una columna (P1, P2 o Exa) viene en 0 para todos los estudiantes, se toma como corte sin calificar y no se guarda.
       Guarda los códigos como texto para conservar ceros iniciales. Cada código debe aparecer una sola vez.</p>
     <button type="submit" {% if not estudiantes %}disabled{% endif %}>Guardar calificaciones del grupo</button>
   </form>

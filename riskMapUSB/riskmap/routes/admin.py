@@ -1,3 +1,4 @@
+import mysql.connector
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from werkzeug.security import generate_password_hash
 from ..auth import requiere_admin
@@ -7,6 +8,21 @@ from ..services.schema import obtener_campos
 from ..services.importacion import importar_estudiantes_grupo
 
 bp = Blueprint("admin", __name__)
+
+# Errores de MySQL al borrar una fila que otras tablas todavía referencian (ON DELETE RESTRICT).
+REGISTRO_EN_USO = {1451, 1217}
+# Error de MySQL al repetir un valor de una columna UNIQUE.
+VALOR_DUPLICADO = 1062
+
+# Qué datos pueden impedir el borrado de cada tabla.
+DEPENDENCIAS = {
+    "programa": "asignaturas o estudiantes",
+    "periodo": "grupos",
+    "asignatura": "grupos",
+    "docente": "grupos",
+    "estudiante": "calificaciones o inasistencias",
+    "grupo": "calificaciones o inasistencias",
+}
 
 
 @bp.route("/admin")
@@ -123,6 +139,20 @@ def guardar_registro(tabla):
             abort(400)
         conexion.commit()
         flash("Registro guardado correctamente." if accion != "eliminar" else "Registro eliminado.")
+    except mysql.connector.IntegrityError as error:
+        conexion.rollback()
+        if error.errno in REGISTRO_EN_USO:
+            flash(f"No se puede eliminar: este registro de {tabla} tiene datos asociados "
+                  f"({DEPENDENCIAS.get(tabla, 'otros registros')}). "
+                  "Elimina o reasigna primero esos datos.", "error")
+        elif error.errno == VALOR_DUPLICADO:
+            if tabla == "docente" and "uq_docente_usuario" in str(error):
+                flash("Esa cuenta ya está ligada a otro docente. Cada cuenta solo puede ligarse a un docente.",
+                      "error")
+            else:
+                flash("Ya existe un registro con ese valor (código, correo o nombre repetido).", "error")
+        else:
+            flash(f"No se pudo guardar el registro: {error}", "error")
     except Exception as error:
         conexion.rollback()
         flash(f"No se pudo guardar el registro: {error}", "error")

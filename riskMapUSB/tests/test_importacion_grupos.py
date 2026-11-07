@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pandas as pd
 
 from riskmap import create_app
-from riskmap.services.importacion import importar_estudiantes_grupo
+from riskmap.services.importacion import importar_estudiantes, importar_estudiantes_grupo
 
 
 def excel(filas, columnas=None):
@@ -96,6 +96,14 @@ class ImportacionGrupoTests(unittest.TestCase):
                 importar_estudiantes_grupo(archivo, 1, 2)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM estudiante").fetchone()[0], 2)
 
+    def test_program_import_keeps_leading_zeros_and_validates_lengths(self):
+        resumen = importar_estudiantes(excel([["0042", "Cero", "c@test.co"], ["001", "Existente", "e@test.co"]]), 2)
+        self.assertEqual(resumen, {"procesados": 2, "nuevos": 1, "existentes": 1})
+        self.assertEqual(self.db.execute("SELECT id_programa FROM estudiante WHERE cod_estudiante = '0042'")
+                         .fetchone()[0], 2)
+        with self.assertRaisesRegex(ValueError, "longitud"):
+            importar_estudiantes(excel([["005", "X" * 101, "x@test.co"]]), 2)
+
     def test_missing_group_or_program_is_rejected(self):
         for grupo, programa, mensaje in [(99, 2, "grupo"), (1, 99, "programa")]:
             with self.subTest(mensaje=mensaje), self.assertRaisesRegex(ValueError, mensaje):
@@ -113,6 +121,10 @@ class ImportacionGrupoTests(unittest.TestCase):
 
 class CargaGrupoRouteTests(unittest.TestCase):
     def setUp(self):
+        # La sesión de prueba no está en MySQL: se acepta tal como está.
+        sesion = patch("riskmap.auth.cuenta_actual", side_effect=lambda usuario: usuario)
+        sesion.start()
+        self.addCleanup(sesion.stop)
         self.app = create_app()
         self.app.config.update(TESTING=True, SECRET_KEY="pruebas")
         self.client = self.app.test_client()

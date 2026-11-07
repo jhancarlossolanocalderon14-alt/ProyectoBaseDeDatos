@@ -10,6 +10,7 @@
     <a class="button" href="{{ url_for('docente.calificaciones') }}">Cargar y consultar calificaciones de mis grupos</a>
     <p>Importa estudiantes desde un Excel para un programa registrado.</p>
     <form method="post" action="{{ url_for('main.importar') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="id_programa">Programa</label>
       <select id="id_programa" name="id_programa" required>
         <option value="">Selecciona un programa</option>

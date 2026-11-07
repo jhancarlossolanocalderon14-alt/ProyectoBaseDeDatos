@@ -6,6 +6,7 @@
   <h1>Iniciar sesión</h1>
   <p class="muted">Ingresa con tu cuenta institucional.</p>
   <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="correo">Correo institucional</label>
     <input id="correo" name="correo" type="email" autocomplete="username" required>
     <label for="clave">Contraseña</label>

@@ -35,16 +35,14 @@ def obtener_campos(tabla, conexion):
         nombre, tipo = campo["Field"], campo["Type"]
         if campo["Key"] == "PRI":
             pk = nombre
-        extra = campo["Extra"] or ""
-        es_hash = tabla == "usuario" and nombre == "password_hash"
-        es_clave = tabla == "usuario" and nombre == "clave"
-        if es_hash:
-            continue
-        requerido = campo["Null"] == "NO" and not extra.lower().startswith("auto_increment")
+        extra = (campo["Extra"] or "").lower()
+        if tabla == "usuario" and nombre == "password_hash":
+            continue  # nunca se muestra; se reemplaza por el campo "clave" de abajo
+        es_auto = "auto_increment" in extra
         entrada = {
-            "name": "clave" if es_clave else nombre,
-            "auto": "auto_increment" in extra.lower() or es_hash,
-            "required": requerido and not es_clave,
+            "name": nombre,
+            "auto": es_auto,
+            "required": campo["Null"] == "NO" and not es_auto,
             "input_type": "number" if re.match(r"(tinyint|smallint|mediumint|int|bigint|decimal|float|double)", tipo) else None,
             "options": campo.get("options"),
         }
