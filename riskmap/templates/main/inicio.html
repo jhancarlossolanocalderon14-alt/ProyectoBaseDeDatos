@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block contenido %}
+<section class="card">
+  <h1>Bienvenido, {{ usuario.nombre }}</h1>
+  {% if usuario.rol == 'administrador' %}
+    <p>Administra los registros de la base de datos, las cuentas del sistema y la carga de estudiantes a los grupos.</p>
+    <a class="button" href="{{ url_for('admin.admin_inicio') }}">Abrir módulo Administrador</a>
+  {% elif usuario.rol == 'profesor' %}
+    <h2>Espacio del Profesor</h2>
+    <p>Consulta tus grupos asignados y carga sus calificaciones desde el Excel del portal académico.</p>
+    <a class="button" href="{{ url_for('docente.calificaciones') }}">Cargar y consultar calificaciones de mis grupos</a>
+  {% else %}
+    <h2>Espacio del Director de Programa</h2>
+    <p>El mapa de riesgo académico (programa, semestre, asignatura, estudiante y cola de priorización)
+      está en construcción.</p>
+  {% endif %}
+</section>
+{% endblock %}

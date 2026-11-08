@@ -1,9 +1,8 @@
-# Dependencias de los scripts de la raíz (la app web tiene las suyas en riskMapUSB/requirements.txt)
-pdfplumber      # Calificaciones.py, inasistencia.py (leer PDF)
-pandas          # Calificaciones.py, Conect BD.py
-openpyxl        # Excel
-SQLAlchemy      # Conect BD.py
-PyMySQL         # driver de MySQL para SQLAlchemy (Conect BD.py)
-mysql-connector-python  # Cambios a BD.py (usa riskMapUSB/carga_inasistencias.py)
-cryptography    # requerido por MySQL 8 para autenticarse con PyMySQL
-requests        # Conect BD.py (API de GitHub)
+# Dependencias de UniAlert (aplicación web, scripts y pruebas).
+# Instalar con:  python -m pip install -r requirements.txt
+# Probado con Python 3.15 en Windows.
+Flask>=3.1                     # aplicación web (incluye Werkzeug y Jinja2)
+mysql-connector-python>=9.0    # conexión a MySQL / MariaDB
+pandas>=2.2                    # lectura de Excel de estudiantes y calificaciones
+openpyxl>=3.1                  # lectura y escritura de .xlsx
+pdfplumber>=0.11               # extracción de los reportes PDF del portal

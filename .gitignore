@@ -1,9 +1,27 @@
+# Entornos y caché de Python
 .venv/
 venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Configuración local y secretos
 .env
 .env.*
 !.env.example
-.pytest_cache/
 instance/
+
+# Datos reales de estudiantes: NUNCA se suben (sección 16 del enunciado).
+# Los reportes del portal y los Excel generados van en datos/.
+datos/
+*.xlsx
+reporteInasistencia*.pdf
+Detalle Calificaciones*.pdf
+
+# Editores y sistema
+.idea/
+.vscode/
+.DS_Store
+*.log
