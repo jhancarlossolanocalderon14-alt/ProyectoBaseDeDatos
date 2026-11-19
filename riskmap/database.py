@@ -19,9 +19,19 @@ MENSAJE_ESQUEMA_ANTERIOR = (
     "y vuelve a intentarlo.")
 
 
+MENSAJE_SIN_CONEXION = "No se pudo consultar la base de datos. Verifica la conexión e inténtalo de nuevo."
+
+
 def es_esquema_anterior(error):
     """True si el error de MySQL se debe a una tabla o columna que no existe todavía."""
     return getattr(error, "errno", None) in (TABLA_INEXISTENTE, COLUMNA_INEXISTENTE)
+
+
+def mensaje_error_bd(error, alternativo=MENSAJE_SIN_CONEXION):
+    """Texto para la persona cuando falla la base: qué migración falta, o `alternativo`.
+
+    El detalle técnico del error no se muestra; va al registro del servidor."""
+    return MENSAJE_ESQUEMA_ANTERIOR if es_esquema_anterior(error) else alternativo
 
 
 def falta_migracion(cursor):

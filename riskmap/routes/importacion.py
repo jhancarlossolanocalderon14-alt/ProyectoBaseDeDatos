@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
                    session, url_for)
 
 from ..auth import requiere_rol
-from ..database import MENSAJE_ESQUEMA_ANTERIOR, conectar, es_esquema_anterior, falta_migracion
+from ..database import MENSAJE_ESQUEMA_ANTERIOR, conectar, falta_migracion, mensaje_error_bd
 from ..services import importacion_reportes as reportes
 from ..services.calificaciones import obtener_grupo_docente
 
@@ -31,14 +31,14 @@ def grupos_disponibles(cursor):
 
 
 def verificar_grupo(id_grupo):
-    """403 si el docente intenta importar en un grupo que no tiene asignado."""
+    """PermissionError si el docente intenta importar en un grupo que no tiene asignado.
+
+    Los errores de conexión se propagan para que cada vista muestre su propio mensaje."""
     conexion = conectar()
     cursor = None
     try:
         cursor = conexion.cursor(dictionary=True)
         obtener_grupo_docente(cursor, session["usuario"].get("id_usuario"), id_grupo)
-    except PermissionError:
-        abort(403)
     finally:
         if cursor is not None:
             cursor.close()
@@ -100,7 +100,14 @@ def previsualizar():
     except ValueError as error:
         flash(f"No se pudieron leer los reportes: {error}", "error")
         return redirect(url_for("importacion.formulario"))
-    verificar_grupo(contexto["id_grupo"])
+    try:
+        verificar_grupo(contexto["id_grupo"])
+    except PermissionError:
+        abort(403)
+    except Exception as error:
+        current_app.logger.exception("No se pudo verificar el grupo de la importación")
+        flash(mensaje_error_bd(error), "error")
+        return redirect(url_for("importacion.formulario"))
     try:
         session["importacion_contexto"] = contexto
         archivos = [(archivo.filename, archivo.stream) for archivo in request.files.getlist("reportes")
@@ -125,21 +132,20 @@ def previa():
     if not pendiente:
         flash("No hay una importación pendiente. Sube los reportes primero.", "error")
         return redirect(url_for("importacion.formulario"))
-    verificar_grupo(pendiente["id_grupo"])
     try:
+        verificar_grupo(pendiente["id_grupo"])
         extraido = reportes.leer_temporal(current_app.instance_path, pendiente["token"])
         resultado = reportes.procesar(extraido, pendiente["id_grupo"], pendiente["id_programa"], guardar=False)
+    except PermissionError:
+        abort(403)
     except ValueError as error:
         descartar_importacion()
         flash(f"No se pueden importar los reportes: {error} No se guardó nada.", "error")
         return redirect(url_for("importacion.formulario"))
     except Exception as error:
         current_app.logger.exception("No se pudo preparar la vista previa de la importación")
-        if es_esquema_anterior(error):
-            flash(MENSAJE_ESQUEMA_ANTERIOR, "error")
-        else:
-            flash("No se pudo consultar la base de datos para preparar la vista previa. "
-                  f"Verifica la conexión e inténtalo de nuevo. (Detalle: {error})", "error")
+        flash(mensaje_error_bd(error, "No se pudo consultar la base de datos para preparar la vista previa. "
+                                      "Verifica la conexión e inténtalo de nuevo."), "error")
         return redirect(url_for("importacion.formulario"))
     return render_template("importacion/previa.html", titulo="Vista previa de la importación",
                            resultado=resultado)
@@ -153,13 +159,19 @@ def descargar_excel():
     if not pendiente:
         flash("No hay una importación pendiente. Sube los reportes primero.", "error")
         return redirect(url_for("importacion.formulario"))
-    verificar_grupo(pendiente["id_grupo"])
     try:
+        verificar_grupo(pendiente["id_grupo"])
         extraido = reportes.leer_temporal(current_app.instance_path, pendiente["token"])
         libro = reportes.generar_excel(extraido)
+    except PermissionError:
+        abort(403)
     except ValueError as error:
         descartar_importacion()
         flash(str(error), "error")
+        return redirect(url_for("importacion.formulario"))
+    except Exception as error:
+        current_app.logger.exception("No se pudo generar el Excel de la importación")
+        flash(mensaje_error_bd(error), "error")
         return redirect(url_for("importacion.formulario"))
     return send_file(libro, as_attachment=True, download_name="reportes_convertidos.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -184,23 +196,29 @@ def confirmar():
     if not pendiente:
         flash("No hay una importación pendiente o ya se guardó.", "error")
         return redirect(url_for("importacion.formulario"))
-    verificar_grupo(pendiente["id_grupo"])
     try:
+        verificar_grupo(pendiente["id_grupo"])
         extraido = reportes.leer_temporal(current_app.instance_path, pendiente["token"])
         resultado = reportes.procesar(extraido, pendiente["id_grupo"], pendiente["id_programa"], guardar=True)
-        flash(mensaje_resumen(resultado))
-        if resultado["avisos"]:
-            cantidad = len(resultado["avisos"])
-            flash(f"La importación tuvo {cantidad} aviso{'s' if cantidad != 1 else ''} "
-                  "(los mismos de la vista previa).", "aviso")
-    except ValueError as error:
-        flash(f"No se guardó nada: {error}", "error")
-    except Exception as error:
-        current_app.logger.exception("No se pudo guardar la importación")
-        flash(f"No se guardó nada: {MENSAJE_ESQUEMA_ANTERIOR}" if es_esquema_anterior(error)
-              else f"No se guardó nada: ocurrió un error con la base de datos ({error}).", "error")
-    finally:
+    except PermissionError:
         descartar_importacion()
+        abort(403)
+    except ValueError as error:
+        descartar_importacion()
+        flash(f"No se guardó nada: {error}", "error")
+        return redirect(url_for("importacion.formulario"))
+    except Exception as error:
+        # Fallo de la base (quizá pasajero): la vista previa se conserva para reintentar.
+        current_app.logger.exception("No se pudo guardar la importación")
+        flash("No se guardó nada: " + mensaje_error_bd(
+            error, "ocurrió un error con la base de datos. Revisa la conexión y vuelve a pulsar Guardar."), "error")
+        return redirect(url_for("importacion.previa"))
+    descartar_importacion()
+    flash(mensaje_resumen(resultado))
+    if resultado["avisos"]:
+        cantidad = len(resultado["avisos"])
+        flash(f"La importación tuvo {cantidad} aviso{'s' if cantidad != 1 else ''} "
+              "(los mismos de la vista previa).", "aviso")
     return redirect(url_for("importacion.formulario"))
 
 

@@ -256,6 +256,31 @@ class PortalTests(unittest.TestCase):
                 self.assertIn("se crean desde la tabla usuario", session["_flashes"][-1][1])
         connect.assert_not_called()
 
+    @patch("riskmap.routes.admin.conectar")
+    def test_unknown_action_or_missing_key_is_a_bad_request(self, connect):
+        # Antes, el abort(400) quedaba atrapado por el except y se mostraba como aviso.
+        self.login_as("administrador")
+        for datos in ({"accion": "borrar_todo", "pk_value": "1"}, {"accion": "eliminar"},
+                      {"accion": "actualizar", "pk_value": "  ", "nombre": "X"}):
+            with self.subTest(datos=datos):
+                self.assertEqual(self.client.post("/admin/programa/guardar", data=datos).status_code, 400)
+        connect.assert_not_called()
+
+    @patch("riskmap.routes.admin.obtener_campos")
+    @patch("riskmap.routes.admin.conectar")
+    def test_database_details_are_logged_not_shown(self, connect, fields):
+        self.login_as("administrador")
+        fields.return_value = ([], "id_programa")
+        connect.return_value.cursor.return_value.execute.side_effect = mysql.connector.DatabaseError(
+            msg="Table 'uni_alert.programa' is marked as crashed", errno=1194)
+        with self.assertLogs(self.app.logger, "ERROR"):
+            self.client.post("/admin/programa/guardar", data={"accion": "eliminar", "pk_value": "1"})
+        with self.client.session_transaction() as session:
+            categoria, mensaje = session["_flashes"][-1]
+        self.assertEqual(categoria, "error")
+        self.assertNotIn("crashed", mensaje)
+        connect.return_value.rollback.assert_called_once()
+
     def test_session_follows_role_changes_and_deleted_accounts(self):
         self.login_as("administrador")
         degradado = {"id_usuario": 1, "nombre": "Prueba", "correo": "prueba@usb.test",

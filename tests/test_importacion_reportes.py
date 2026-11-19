@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import MagicMock, patch
 
+import mysql.connector
 import openpyxl
 import pandas as pd
 
@@ -555,6 +556,32 @@ class RutasImportacionTests(unittest.TestCase):
         self.assertEqual(self.client.get("/importar-reportes/previa").status_code, 403)
         self.assertEqual(self.client.post("/importar-reportes/confirmar").status_code, 403)
         procesar.assert_not_called()
+
+    @patch("riskmap.routes.importacion.reportes.procesar")
+    @patch("riskmap.routes.importacion.reportes.extraer_reportes")
+    @patch("riskmap.routes.importacion.obtener_grupo_docente")
+    def test_database_down_shows_a_message_and_keeps_the_preview(self, obtener, extraer, procesar):
+        self.login()
+        extraer.return_value = {"calificaciones": NOTAS, "inasistencia": None}
+        self.subir()
+        token = self.pendiente()["token"]
+        # Antes, la verificación del grupo quedaba fuera del try y respondía 500.
+        obtener.side_effect = mysql.connector.InterfaceError(msg="Can't connect to MySQL server", errno=2003)
+        for metodo, ruta in [("get", "/importar-reportes/previa"), ("get", "/importar-reportes/excel"),
+                             ("post", "/importar-reportes/confirmar")]:
+            with self.subTest(ruta=ruta):
+                respuesta = getattr(self.client, metodo)(ruta)
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertNotIn("Can't connect", self.flashes()[-1])
+                self.assertEqual(self.pendiente()["token"], token)  # se puede reintentar
+        # Si el fallo de la base ocurre al guardar, también se conserva y se vuelve a la vista previa.
+        obtener.side_effect = None
+        procesar.side_effect = mysql.connector.OperationalError(msg="Lost connection", errno=2013)
+        respuesta = self.client.post("/importar-reportes/confirmar")
+        self.assertEqual(respuesta.location, "/importar-reportes/previa")
+        self.assertIn("No se guardó nada", self.flashes()[-1])
+        self.assertNotIn("Lost connection", self.flashes()[-1])
+        self.assertEqual(self.pendiente()["token"], token)
 
     @patch("riskmap.routes.importacion.reportes.procesar")
     def test_confirm_requires_csrf_token(self, procesar):
