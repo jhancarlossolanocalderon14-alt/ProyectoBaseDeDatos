@@ -42,7 +42,7 @@ def create_app():
     from .routes.docente import bp as docente_bp
     from .routes.importacion import bp as importacion_bp
     from .routes.riesgo import bp as riesgo_bp
-    from .cli import crear_admin
+    from .cli import crear_admin, sincronizar_docentes
     from . import csrf, database
 
     csrf.iniciar(app)
@@ -55,6 +55,7 @@ def create_app():
     app.register_blueprint(importacion_bp)
     app.register_blueprint(riesgo_bp)
     app.cli.add_command(crear_admin)
+    app.cli.add_command(sincronizar_docentes)
 
     @app.context_processor
     def contexto_plantillas():

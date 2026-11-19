@@ -37,10 +37,11 @@ riskmap/                Paquete de la aplicación Flask
 ├── __init__.py         create_app: configuración y registro de módulos
 ├── config.py           Conexión a MySQL (variables DB_*)
 ├── constants.py        Tablas administrables, roles y escala de notas
-├── database.py         Conexión y tabla de cuentas
+├── database.py         Conexión (una por petición), transacciones y errores de MySQL
+├── texto.py            Limpieza y comparación de textos de los reportes
 ├── auth.py             Decoradores de sesión y rol
 ├── csrf.py             Token CSRF de los formularios POST
-├── cli.py              Comando crear-admin
+├── cli.py              Comandos crear-admin y sincronizar-docentes
 ├── extraccion/         PDF del portal → datos (sin consola; reutilizable desde la web)
 │   ├── pdf_calificaciones.py
 │   ├── pdf_inasistencia.py
@@ -48,6 +49,7 @@ riskmap/                Paquete de la aplicación Flask
 ├── services/           Lógica de datos
 │   ├── alertas.py         Motor de alertas: puntaje, nivel, orden y búsqueda
 │   ├── docentes.py        El registro de docente nace de la cuenta (usuario con rol docente)
+│   ├── grupos.py          Grupos del docente y bloqueo de un grupo durante una carga
 │   ├── importacion_reportes.py  Importación web: integra ambos PDF por código y guarda
 │   ├── matriculas.py      Validación de estudiantes y matrícula en el grupo
 │   ├── calificaciones.py  Notas por corte (una fila por corte en `calificacion`)
@@ -191,7 +193,11 @@ python app.py
 
 El navegador se abre en <http://127.0.0.1:5001/login>.
 - Para usar otro puerto: `$env:PORT = "5002"`.
-- Para apagar el modo depuración: `$env:FLASK_DEBUG = "0"`.
+- Para apagar el modo depuración: `$env:FLASK_DEBUG = "0"`. Viene encendido porque la
+  aplicación está pensada para correr en el propio equipo (solo escucha en 127.0.0.1);
+  apágalo si alguna vez se publica en un servidor.
+- Si hay cuentas con rol Docente creadas antes de la migración 003 y sin registro en
+  `docente`: `python -m flask --app app sincronizar-docentes`.
 - Para fijar la clave de sesión: `$env:FLASK_SECRET_KEY = "..."`. Si no se define,
   se genera una y se guarda en `instance/secret_key`.
 

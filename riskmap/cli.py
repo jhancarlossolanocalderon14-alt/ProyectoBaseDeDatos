@@ -5,6 +5,7 @@ import mysql.connector
 from werkzeug.security import generate_password_hash
 
 from .database import asegurar_tabla_usuarios, transaccion
+from .services.docentes import sincronizar_todos
 
 
 @click.command("crear-admin")
@@ -21,3 +22,17 @@ def crear_admin():
         click.echo("Cuenta de administrador creada.")
     except mysql.connector.Error as error:
         raise click.ClickException(str(error)) from error
+
+
+@click.command("sincronizar-docentes")
+def sincronizar_docentes():
+    """Crea el registro de docente de las cuentas con rol Docente que no lo tengan.
+
+    Sirve para bases que traen cuentas creadas antes de que el registro naciera de la cuenta
+    (ver la consulta de revisión de database/migraciones/003_docente_usuario.sql)."""
+    try:
+        with transaccion() as cursor:
+            creados = sincronizar_todos(cursor)
+    except (mysql.connector.Error, ValueError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"Registros de docente creados: {creados}.")

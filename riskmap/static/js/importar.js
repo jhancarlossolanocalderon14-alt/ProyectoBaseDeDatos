@@ -2,17 +2,17 @@
 // Sin JavaScript, el <input type="file"> cubre la zona y también acepta archivos soltados.
 (function () {
   "use strict";
-  var MAXIMO = 2;
-  var zona = document.getElementById("zona-arrastre");
-  var entrada = document.getElementById("reportes");
-  var lista = document.getElementById("lista-reportes");
-  var formulario = document.getElementById("form-importar");
-  var boton = document.getElementById("boton-importar");
-  var grupo = document.getElementById("id_grupo");
-  var programa = document.getElementById("id_programa");
+  const MAXIMO = 2;
+  const zona = document.getElementById("zona-arrastre");
+  const entrada = document.getElementById("reportes");
+  const lista = document.getElementById("lista-reportes");
+  const formulario = document.getElementById("form-importar");
+  const boton = document.getElementById("boton-importar");
+  const grupo = document.getElementById("id_grupo");
+  const programa = document.getElementById("id_programa");
   if (!zona || !entrada || !lista) return;
 
-  var archivos = [];
+  let archivos = [];
 
   function esPdf(archivo) {
     return /\.pdf$/i.test(archivo.name);
@@ -21,16 +21,16 @@
   function sincronizar() {
     // Pasa la lista acumulada al <input> para que se envíe con el formulario.
     try {
-      var transferencia = new DataTransfer();
+      const transferencia = new DataTransfer();
       archivos.forEach(function (a) { transferencia.items.add(a); });
       entrada.files = transferencia.files;
     } catch (e) { /* navegador antiguo: se queda con la última selección */ }
     lista.innerHTML = "";
     archivos.forEach(function (archivo, indice) {
-      var item = document.createElement("li");
-      var nombre = document.createElement("span");
+      const item = document.createElement("li");
+      const nombre = document.createElement("span");
       nombre.textContent = archivo.name + " (" + Math.max(1, Math.round(archivo.size / 1024)) + " KB)";
-      var quitar = document.createElement("button");
+      const quitar = document.createElement("button");
       quitar.type = "button";
       quitar.className = "quitar";
       quitar.textContent = "Quitar";
@@ -47,7 +47,7 @@
   }
 
   function agregar(nuevos) {
-    var rechazados = [];
+    const rechazados = [];
     Array.prototype.forEach.call(nuevos, function (archivo) {
       if (!esPdf(archivo)) { rechazados.push(archivo.name); return; }
       // Reemplaza un archivo con el mismo nombre en vez de duplicarlo.
@@ -57,7 +57,7 @@
     if (archivos.length > MAXIMO) archivos = archivos.slice(-MAXIMO);
     sincronizar();
     if (rechazados.length) {
-      var aviso = document.createElement("li");
+      const aviso = document.createElement("li");
       aviso.className = "rechazado";
       aviso.textContent = "Solo se aceptan PDF. Se ignoró: " + rechazados.join(", ");
       lista.appendChild(aviso);
@@ -82,14 +82,14 @@
   });
   entrada.addEventListener("change", function () {
     // Al elegir con el diálogo se suman a los ya soltados.
-    var elegidos = Array.prototype.slice.call(entrada.files);
+    const elegidos = Array.prototype.slice.call(entrada.files);
     agregar(elegidos);
   });
 
   // Al cambiar de grupo, propone el programa de su asignatura.
   if (grupo && programa) {
     grupo.addEventListener("change", function () {
-      var opcion = grupo.options[grupo.selectedIndex];
+      const opcion = grupo.options[grupo.selectedIndex];
       if (opcion && opcion.dataset.programa) programa.value = opcion.dataset.programa;
     });
   }

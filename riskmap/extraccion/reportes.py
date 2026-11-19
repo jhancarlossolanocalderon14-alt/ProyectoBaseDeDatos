@@ -11,7 +11,6 @@ from . import pdf_calificaciones, pdf_inasistencia
 
 CALIFICACIONES = "calificaciones"
 INASISTENCIA = "inasistencia"
-NOMBRES = {CALIFICACIONES: "calificaciones", INASISTENCIA: "inasistencia"}
 
 
 def _texto_primera_pagina(pdf):
@@ -40,7 +39,7 @@ def leer_reporte(archivo):
     try:
         tipo = tipo_de_reporte(_texto_primera_pagina(BytesIO(contenido)))
     except ValueError:
-        raise
+        raise  # nuestro propio mensaje («no tiene páginas»): se deja tal cual
     except Exception:
         raise ValueError("no se pudo abrir el PDF; puede estar dañado o protegido.") from None
     if tipo == CALIFICACIONES:

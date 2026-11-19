@@ -7,13 +7,12 @@ Excel (descargable desde la vista previa) y, al confirmar, se guardan en la base
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, send_file,
                    session, url_for)
 
-from ..auth import requiere_rol
+from ..auth import requiere_docente
 from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, falta_migracion, mensaje_error_bd
 from ..services import importacion_reportes as reportes
 from ..services.grupos import grupos_del_docente, obtener_grupo_docente
 
 bp = Blueprint("importacion", __name__)
-puede_importar = requiere_rol("docente")
 
 
 def verificar_grupo(id_grupo):
@@ -25,7 +24,7 @@ def verificar_grupo(id_grupo):
 
 
 @bp.get("/importar-reportes")
-@puede_importar
+@requiere_docente
 def formulario():
     grupos, programas = [], []
     esquema_anterior = False
@@ -65,7 +64,7 @@ def descartar_importacion():
 
 
 @bp.post("/importar-reportes/previsualizar")
-@puede_importar
+@requiere_docente
 def previsualizar():
     try:
         contexto = contexto_importacion(request.form)
@@ -98,7 +97,7 @@ def previsualizar():
 
 
 @bp.get("/importar-reportes/previa")
-@puede_importar
+@requiere_docente
 def previa():
     pendiente = session.get("importacion")
     if not pendiente:
@@ -124,7 +123,7 @@ def previa():
 
 
 @bp.get("/importar-reportes/excel")
-@puede_importar
+@requiere_docente
 def descargar_excel():
     """Los PDF de la importación pendiente, convertidos a un libro de Excel."""
     pendiente = session.get("importacion")
@@ -162,7 +161,7 @@ def mensaje_resumen(resultado):
 
 
 @bp.post("/importar-reportes/confirmar")
-@puede_importar
+@requiere_docente
 def confirmar():
     pendiente = session.get("importacion")
     if not pendiente:
@@ -195,7 +194,7 @@ def confirmar():
 
 
 @bp.post("/importar-reportes/cancelar")
-@puede_importar
+@requiere_docente
 def cancelar():
     descartar_importacion()
     flash("Importación cancelada. No se guardó nada.")
