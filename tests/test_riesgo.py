@@ -126,18 +126,22 @@ class MapaRiesgoTests(Base):
 
         html = self.html("/riesgo/asignatura/1")
         for texto in ("Estudiantes por prioridad", "ANA PRUEBA", "LUIS PRUEBA", "Atención prioritaria",
-                      "Calificación +40", "Inasistencia +30", "Tendencia +20", "25 %"):
+                      '<span class="motivo">Calificación</span>', '<span class="motivo">Inasistencia</span>',
+                      '<span class="motivo">Tendencia</span>', "25 %"):
             self.assertIn(texto, html)
+        for texto in ("Puntaje", "+40", "+30", "+20"):  # el mapa no muestra puntajes (observación de la revisión)
+            self.assertNotIn(texto, html)
         self.assertLess(html.index("ANA PRUEBA"), html.index("LUIS PRUEBA"))
         self.assertEqual(self.client.get("/riesgo/asignatura/99").status_code, 404)
 
     def test_student_file_search_and_queue(self):
         self.login("director_programa", id_programa=1)
         html = self.html("/riesgo/estudiante/2001")
-        for texto in ("ANA PRUEBA", "Código 2001", "puntaje global", "Asignatura 1", "Asignatura 2",
-                      "Explicación del puntaje", "Nota menor que 3,0", "→ 40 puntos", "Notas descendentes",
-                      "por cada asignatura en rojo (1)"):
+        for texto in ("ANA PRUEBA", "Código 2001", "Asignatura 1", "Asignatura 2",
+                      "Por qué tiene ese nivel", "Nota menor que 3,0", "Notas descendentes", "1 en rojo"):
             self.assertIn(texto, html)
+        for texto in ("puntaje", "Puntaje", "puntos"):
+            self.assertNotIn(texto, html)
         self.assertEqual(self.client.get("/riesgo/estudiante/9999").status_code, 404)
 
         encontrado = self.client.get("/riesgo/buscar?codigo= 1002 ")
@@ -148,6 +152,7 @@ class MapaRiesgoTests(Base):
 
         html = self.html("/riesgo/priorizacion")
         self.assertIn("Cola de priorización", html)
+        self.assertNotIn("Puntaje", html)
         posiciones = [html.index(nombre) for nombre in ("ANA PRUEBA", "LUIS PRUEBA", "SIN DATOS PRUEBA")]
         self.assertEqual(posiciones, sorted(posiciones))  # mayor puntaje primero, sin datos al final
 
@@ -197,7 +202,8 @@ class GruposDocenteTests(Base):
         riesgo.return_value = (self.GRUPOS[0], self.evaluadas)
         html = self.html("/docente/grupos/1")
         riesgo.assert_called_once_with(1)
-        for texto in ("Asignatura 1 · grupo G1", "Estudiantes por prioridad", "ANA PRUEBA", "Calificación +40",
+        for texto in ("Asignatura 1 · grupo G1", "Estudiantes por prioridad", "ANA PRUEBA",
+                      '<span class="motivo">Calificación</span>',
                       'href="/importar-reportes?id_grupo=1"', 'href="/docente/calificaciones?id_grupo=1"'):
             self.assertIn(texto, html)
         self.assertLess(html.index("ANA PRUEBA"), html.index("LUIS PRUEBA"))

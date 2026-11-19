@@ -69,8 +69,8 @@
 <p class="banda-contexto">{{ ('Programa ' ~ ctx.programa.nombre) if ctx.programa else 'Sin programa' }} · periodo {{ ctx.periodo.nombre if ctx.periodo else 'sin registrar' }}</p>
 {% endmacro %}
 
-{# Por qué una matrícula tiene ese puntaje: las reglas que sumaron puntos. #}
+{# Por qué una matrícula tiene ese nivel: los indicadores que generan alerta (sin mostrar puntajes). #}
 {% macro motivos(detalle) %}
 {% set con_puntos = detalle | selectattr('puntos') | list %}
-{% if con_puntos %}{% for parte in con_puntos %}<span class="motivo">{{ parte.indicador }} +{{ parte.puntos }}</span>{% endfor %}{% else %}<span class="muted">Sin indicadores</span>{% endif %}
+{% if con_puntos %}{% for parte in con_puntos %}<span class="motivo">{{ parte.indicador }}</span>{% endfor %}{% else %}<span class="muted">Sin indicadores</span>{% endif %}
 {% endmacro %}

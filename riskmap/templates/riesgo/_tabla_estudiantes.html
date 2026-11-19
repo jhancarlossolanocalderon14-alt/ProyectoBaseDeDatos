@@ -8,7 +8,7 @@
         <th scope="col" class="num sec">#</th><th scope="col">Código</th><th scope="col">Estudiante</th>
         <th scope="col" class="num sec">P1</th><th scope="col" class="num sec">P2</th><th scope="col" class="num sec">Exa</th><th scope="col" class="num sec">Promedio</th>
         <th scope="col" class="num sec">Faltas</th><th scope="col" class="num sec">% inasistencia</th>
-        <th scope="col" class="num">Puntaje</th><th scope="col">Nivel</th><th scope="col">Por qué</th>
+        <th scope="col">Nivel</th><th scope="col">Por qué</th>
       </tr>
     </thead>
     <tbody>
@@ -21,15 +21,14 @@
         <td class="num sec">{{ r.valor(m.promedio_disponible) }}</td>
         <td class="num sec">{{ m.total_faltas if m.semanas_registradas else '—' }}</td>
         <td class="num sec">{{ r.valor(m.porcentaje_inasistencia, ' %') }}</td>
-        <td class="num c-puntaje"><strong>{{ '—' if m.sin_datos else m.puntaje }}</strong></td>
         <td class="c-nivel">{{ r.nivel(m.color, m.nivel) }}</td>
         <td class="motivos">{{ r.motivos(m.detalle) }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="12" class="vacio">No hay estudiantes matriculados.</td></tr>
+      <tr><td colspan="11" class="vacio">No hay estudiantes matriculados.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-<p class="nota">«—» significa que el dato todavía no se ha importado. El puntaje suma los indicadores de la columna
-  «Por qué» (tope de 100) y se calcula sobre el promedio de los cortes ya calificados.</p>
+<p class="nota">«—» significa que el dato todavía no se ha importado. La columna «Por qué» muestra los indicadores
+  que generan alerta; la nota se evalúa con el promedio de los cortes ya calificados.</p>

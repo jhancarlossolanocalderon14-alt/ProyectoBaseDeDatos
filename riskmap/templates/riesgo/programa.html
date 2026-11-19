@@ -67,13 +67,13 @@
   </div>
   <div class="tablewrap">
     <table class="tabla-casos">
-      <thead><tr><th scope="col">Código</th><th scope="col">Estudiante</th><th scope="col" class="num">Puntaje global</th>
+      <thead><tr><th scope="col">Código</th><th scope="col">Estudiante</th>
         <th scope="col">Nivel</th><th scope="col" class="num sec">Asignaturas en rojo</th><th scope="col" class="num sec">En amarillo</th></tr></thead>
       <tbody>
         {% for e in prioritarios %}
         <tr>
           <td class="c-codigo"><a href="{{ url_for('riesgo.estudiante', codigo=e.cod_estudiante, **ctx.filtros) }}">{{ e.cod_estudiante }}</a></td>
-          <td class="nombre">{{ e.estudiante }}</td><td class="num c-puntaje"><strong>{{ '—' if e.sin_datos else e.puntaje }}</strong></td>
+          <td class="nombre">{{ e.estudiante }}</td>
           <td class="c-nivel">{{ r.nivel(e.color, e.nivel) }}</td><td class="num sec">{{ e.rojas }}</td><td class="num sec">{{ e.amarillas }}</td>
         </tr>
         {% endfor %}
