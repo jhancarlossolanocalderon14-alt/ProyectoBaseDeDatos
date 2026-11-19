@@ -14,6 +14,7 @@ import secrets
 import time
 from io import BytesIO
 from pathlib import Path
+from typing import NamedTuple
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
@@ -227,17 +228,29 @@ def integrar(extraido):
 
 
 # ---------- 4. Validación y guardado ----------
-def procesar(extraido, id_grupo, id_programa, guardar=False):
-    """Integra los reportes y los carga al grupo en una sola transacción.
+class Preparacion(NamedTuple):
+    """Lo que se puede validar sin la base: estudiantes, notas y faltas listos para cargar."""
+    por_codigo: dict        # {codigo: estudiante integrado de ambos reportes}
+    estudiantes: list       # [(codigo, nombre, correo)] ya validados
+    registros_notas: list   # [RegistroNotas]
+    registros_faltas: list  # [RegistroInasistencia]
+    avisos: list
 
-    Con guardar=False todo se deshace al final (vista previa); con guardar=True se confirma.
-    Lanza ValueError si los datos no se pueden cargar; en ese caso no se guarda nada.
-    """
+
+class Carga(NamedTuple):
+    """Lo que dejó la carga en la base (confirmada o deshecha)."""
+    grupo: dict
+    programa: str
+    resumen: dict
+    estados: dict            # {codigo: "nuevo" | "nuevo_sin_correo" | "vinculado" | "en_grupo"}
+    semanas_guardadas: dict  # {codigo: semanas guardadas}
+    avisos: list
+
+
+def _preparar(extraido):
+    """Integra los reportes y valida notas, faltas y estudiantes. No usa la base."""
     notas = extraido.get(CALIFICACIONES)
     inasistencia = extraido.get(INASISTENCIA)
-    if not notas and not inasistencia:
-        raise ValueError("No hay reportes para importar.")
-
     por_codigo, avisos = integrar(extraido)
     registros_notas = []
     if notas:
@@ -252,46 +265,70 @@ def procesar(extraido, id_grupo, id_programa, guardar=False):
         registros_faltas, avisos_faltas = registros_desde_pdf(inasistencia["estudiantes"], inasistencia["semanas"])
         avisos.extend(avisos_faltas)
     estudiantes = validar_estudiantes([(r["codigo"], r["nombre"], r["correo"]) for r in por_codigo.values()])
+    return Preparacion(por_codigo, estudiantes, registros_notas, registros_faltas, avisos)
+
+
+def _cargar_en_grupo(cursor, id_grupo, id_programa, preparado):
+    """Crea y vincula los estudiantes y guarda notas y faltas, con el cursor de una transacción."""
+    bloquear_grupo(cursor, id_grupo)
+    grupo = obtener_grupo(cursor, id_grupo)
+    cursor.execute("SELECT nombre FROM programa WHERE id_programa = %s", (id_programa,))
+    programa = cursor.fetchone()
+    if programa is None:
+        raise ValueError("El programa seleccionado no existe.")
 
     resumen = {"estudiantes": {"nuevos": 0, "sin_correo": 0, "correos_completados": 0,
                                "vinculados": 0, "ya_en_grupo": 0},
                "calificaciones": {"creados": 0, "actualizados": 0, "notas": 0},
-               "inasistencia": {"estudiantes": 0, "semanas": 0, "omitidos": 0, "avisos": avisos}}
-    # Con guardar=False la transacción se deshace al final aunque todo salga bien (vista previa).
-    with transaccion(confirmar=guardar) as cursor:
-        bloquear_grupo(cursor, id_grupo)
-        grupo = obtener_grupo(cursor, id_grupo)
-        cursor.execute("SELECT nombre FROM programa WHERE id_programa = %s", (id_programa,))
-        programa = cursor.fetchone()
-        if programa is None:
-            raise ValueError("El programa seleccionado no existe.")
+               "inasistencia": {"estudiantes": 0, "semanas": 0, "omitidos": 0}}
+    avisos = []
+    estados = vincular_estudiantes(cursor, id_grupo, id_programa, preparado.estudiantes, resumen["estudiantes"])
+    sin_correo = resumen["estudiantes"]["sin_correo"]
+    if sin_correo:
+        avisos.append(f"{sin_correo} estudiante(s) nuevo(s) se crean sin correo porque el reporte de "
+                      "inasistencia no lo trae; se completará al importar el PDF de notas del grupo.")
+    guardar_calificaciones(cursor, id_grupo, preparado.registros_notas, resumen["calificaciones"])
+    semanas_guardadas, avisos_faltas = guardar_inasistencias(cursor, id_grupo, preparado.registros_faltas,
+                                                             resumen["inasistencia"])
+    return Carga(grupo, programa["nombre"], resumen, estados, semanas_guardadas, avisos + avisos_faltas)
 
-        estados = vincular_estudiantes(cursor, id_grupo, id_programa, estudiantes, resumen["estudiantes"])
-        sin_correo = resumen["estudiantes"]["sin_correo"]
-        if sin_correo:
-            avisos.append(f"{sin_correo} estudiante(s) nuevo(s) se crean sin correo porque el reporte de "
-                          "inasistencia no lo trae; se completará al importar el PDF de notas del grupo.")
-        guardar_calificaciones(cursor, id_grupo, registros_notas, resumen["calificaciones"])
-        if inasistencia:
-            guardar_inasistencias(cursor, id_grupo, registros_faltas, resumen["inasistencia"])
 
-    semanas_guardadas = resumen["inasistencia"].pop("guardados", {})
-    del resumen["inasistencia"]["avisos"]  # ya están en `avisos`
-    notas_por_codigo = {codigo: notas_guardadas for _, codigo, notas_guardadas in registros_notas}
-    porcentajes = {codigo: porcentaje for _, codigo, _, _, porcentaje in registros_faltas}
+def _filas_vista_previa(preparado, carga):
+    """Una fila por estudiante, ordenada por nombre: estado, notas, % y semanas guardadas."""
+    notas_por_codigo = {registro.codigo: registro.notas for registro in preparado.registros_notas}
+    porcentajes = {registro.codigo: registro.porcentaje for registro in preparado.registros_faltas}
     filas = []
-    for registro in sorted(por_codigo.values(), key=lambda r: (palabras_ordenadas(r["nombre"]), r["codigo"])):
+    for registro in sorted(preparado.por_codigo.values(),
+                           key=lambda r: (palabras_ordenadas(r["nombre"]), r["codigo"])):
         codigo = registro["codigo"]
         guardadas = notas_por_codigo.get(codigo, {})
         filas.append({**registro,
-                      "estado": estados.get(codigo),
+                      "estado": carga.estados.get(codigo),
                       "notas": {columna: str(guardadas[corte]) for columna, corte in CORTES.items()
                                 if corte in guardadas},
                       "porcentaje": porcentajes.get(codigo),
-                      "semanas_guardadas": semanas_guardadas.get(codigo)})
+                      "semanas_guardadas": carga.semanas_guardadas.get(codigo)})
+    return filas
+
+
+def procesar(extraido, id_grupo, id_programa, guardar=False):
+    """Integra los reportes y los carga al grupo en una sola transacción.
+
+    Con guardar=False todo se deshace al final (vista previa); con guardar=True se confirma.
+    Lanza ValueError si los datos no se pueden cargar; en ese caso no se guarda nada.
+    """
+    inasistencia = extraido.get(INASISTENCIA)
+    if not extraido.get(CALIFICACIONES) and not inasistencia:
+        raise ValueError("No hay reportes para importar.")
+    preparado = _preparar(extraido)
+    with transaccion(confirmar=guardar) as cursor:
+        carga = _cargar_en_grupo(cursor, id_grupo, id_programa, preparado)
+
+    resumen = carga.resumen
     cambios = (resumen["estudiantes"]["nuevos"] + resumen["estudiantes"]["vinculados"]
                + resumen["calificaciones"]["notas"] + resumen["inasistencia"]["estudiantes"])
-    return {"grupo": grupo, "programa": programa["nombre"],
+    return {"grupo": carga.grupo, "programa": carga.programa,
             "semanas": len(inasistencia["semanas"]) if inasistencia else None,
             "archivos": {tipo: datos["archivo"] for tipo, datos in extraido.items() if datos},
-            "resumen": resumen, "avisos": avisos, "estudiantes": filas, "hay_cambios": cambios > 0}
+            "resumen": resumen, "avisos": preparado.avisos + carga.avisos,
+            "estudiantes": _filas_vista_previa(preparado, carga), "hay_cambios": cambios > 0}

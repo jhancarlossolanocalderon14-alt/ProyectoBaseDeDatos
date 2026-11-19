@@ -26,6 +26,18 @@ DIAS = {
     "sa": "Sa", "sabado": "Sa",
 }
 ORDEN_DIA = {"Lu": 0, "Ma": 1, "Mi": 2, "Ju": 3, "Vi": 4, "Sa": 5}
+MINIMO_DIAS_FILA_CLASES = 3  # la fila de clases tiene al menos 3 días; la del horario, menos
+RE_CODIGO = re.compile(r"\d{5,}")
+
+# Posición de las columnas cuando el PDF no trae su encabezado: Día, Hora, Salón, CÓDIGO, NOMBRE,
+# las clases y, al final, TOTAL y %.
+COLUMNA_CODIGO_POR_DEFECTO = 3
+DESDE_EL_FINAL_TOTAL = 2
+DESDE_EL_FINAL_PORCENTAJE = 1
+
+# Excel: las columnas A-E son DIA, HORA, SALON, CODIGO y NOMBRE; las clases empiezan en la F.
+PRIMERA_COLUMNA_CLASE = 6
+FILAS_ENCABEZADO = 3  # título (fila 1) y encabezado en dos filas (SEMANA N / día)
 
 
 # ---------- Utilidades ----------
@@ -36,25 +48,25 @@ def identificar_dia(valor):
 
 def a_numero(valor):
     """'' → None, '2' → 2, '1,5' → 1.5; si no es número lo deja como texto."""
-    v = limpiar(valor)
-    if v == "":
+    texto = limpiar(valor)
+    if texto == "":
         return None
     try:
-        n = float(v.replace(",", "."))
-        return int(n) if n.is_integer() else n
+        numero = float(texto.replace(",", "."))
+        return int(numero) if numero.is_integer() else numero
     except ValueError:
-        return v
+        return texto
 
 
 def a_porcentaje(valor):
     """'6%' → 0.06 (para mostrarlo como porcentaje real en Excel)."""
-    v = limpiar(valor)
-    if v == "":
+    texto = limpiar(valor)
+    if texto == "":
         return None
     try:
-        return float(v.replace("%", "").replace(",", ".")) / 100
+        return float(texto.replace("%", "").replace(",", ".")) / 100
     except ValueError:
-        return v
+        return texto
 
 
 def titulo_desde_archivo(pdf_path):
@@ -70,78 +82,81 @@ def extraer_filas(pdf_path):
         for pagina in pdf.pages:
             for tabla in pagina.extract_tables():
                 for fila in tabla:
-                    f = [limpiar(v) for v in (fila or [])]
-                    if any(f):
-                        filas.append(f)
+                    celdas = [limpiar(valor) for valor in (fila or [])]
+                    if any(celdas):
+                        filas.append(celdas)
     if not filas:
         return []
-    ancho = max(len(f) for f in filas)
-    return [f + [""] * (ancho - len(f)) for f in filas]
+    ancho = max(len(fila) for fila in filas)
+    return [fila + [""] * (ancho - len(fila)) for fila in filas]
 
 
 def es_fila_dias(fila):
     """La fila con Lu, Mi, Ju... (una por clase), no la de 'LUNES' del horario."""
-    return sum(1 for v in fila if identificar_dia(v)) >= 3
+    return sum(1 for valor in fila if identificar_dia(valor)) >= MINIMO_DIAS_FILA_CLASES
 
 
 def agrupar_semanas(dias):
     """Agrupa las posiciones de las clases en semanas: una semana nueva empieza cuando
     el día no avanza respecto al anterior (Lu Mi Ju | Mi | Lu Mi ...)."""
-    semanas, previo = [], None
-    for pos, d in enumerate(dias):
-        orden = ORDEN_DIA[d]
-        if previo is None or orden <= previo:
+    semanas, orden_anterior = [], None
+    for posicion, dia in enumerate(dias):
+        orden = ORDEN_DIA[dia]
+        if orden_anterior is None or orden <= orden_anterior:
             semanas.append([])
-        semanas[-1].append(pos)
-        previo = orden
+        semanas[-1].append(posicion)
+        orden_anterior = orden
     return semanas
+
+
+def _columnas_total_y_porcentaje(filas, ancho):
+    """Posición de las columnas TOTAL y % (la primera vez que aparecen en cualquier fila)."""
+    i_total = i_pct = None
+    for fila in filas:
+        for indice, valor in enumerate(fila):
+            encabezado = normalizar(valor)
+            if encabezado == "total" and i_total is None:
+                i_total = indice
+            elif encabezado in {"%", "porcentaje"} and i_pct is None:
+                i_pct = indice
+    if i_total is None:
+        i_total = ancho - DESDE_EL_FINAL_TOTAL
+    if i_pct is None:
+        i_pct = ancho - DESDE_EL_FINAL_PORCENTAJE
+    return i_total, i_pct
 
 
 def procesar(filas):
     """Devuelve {'horario', 'estudiantes', 'dias', 'semanas'} a partir de las filas del PDF."""
-    fila_dias = next((f for f in filas if es_fila_dias(f)), None)
+    fila_dias = next((fila for fila in filas if es_fila_dias(fila)), None)
     if fila_dias is None:
         raise ValueError("No encontré la fila con los días (Lu, Mi, Ju...). ¿El PDF es escaneado?")
 
-    cols_sesion = [i for i, v in enumerate(fila_dias) if identificar_dia(v)]
-    dias = [identificar_dia(fila_dias[i]) for i in cols_sesion]
+    columnas_clase = [i for i, valor in enumerate(fila_dias) if identificar_dia(valor)]
+    dias = [identificar_dia(fila_dias[i]) for i in columnas_clase]
     semanas = agrupar_semanas(dias)
 
-    # Columnas de código y nombre
-    norm_dias = [normalizar(v) for v in fila_dias]
-    i_cod = norm_dias.index("codigo") if "codigo" in norm_dias else 3
-    i_nom = norm_dias.index("nombre") if "nombre" in norm_dias else i_cod + 1
-
-    # Columnas de Total y %
-    i_total = i_pct = None
-    for f in filas:
-        for i, v in enumerate(f):
-            n = normalizar(v)
-            if n == "total" and i_total is None:
-                i_total = i
-            elif n in {"%", "porcentaje"} and i_pct is None:
-                i_pct = i
-    ancho = len(fila_dias)
-    if i_total is None:
-        i_total = ancho - 2
-    if i_pct is None:
-        i_pct = ancho - 1
+    encabezados = [normalizar(valor) for valor in fila_dias]
+    i_cod = encabezados.index("codigo") if "codigo" in encabezados else COLUMNA_CODIGO_POR_DEFECTO
+    i_nom = encabezados.index("nombre") if "nombre" in encabezados else i_cod + 1
+    i_total, i_pct = _columnas_total_y_porcentaje(filas, len(fila_dias))
 
     horario, estudiantes = [], []
-    for f in filas:
-        if es_fila_dias(f):
+    for fila in filas:
+        if es_fila_dias(fila):
             continue
-        if re.fullmatch(r"\d{5,}", f[i_cod]):
+        if RE_CODIGO.fullmatch(fila[i_cod]):
             estudiantes.append({
                 # Texto, no int: así se conservan los ceros a la izquierda del código.
-                "codigo": f[i_cod],
-                "nombre": f[i_nom],
-                "valores": [a_numero(f[i]) for i in cols_sesion],
-                "total": a_numero(f[i_total]),
-                "pct": a_porcentaje(f[i_pct]),
+                "codigo": fila[i_cod],
+                "nombre": fila[i_nom],
+                "valores": [a_numero(fila[i]) for i in columnas_clase],
+                "total": a_numero(fila[i_total]),
+                "pct": a_porcentaje(fila[i_pct]),
             })
-        elif len(f) >= 3 and identificar_dia(f[0]) and not f[i_cod]:
-            horario.append((f[0], f[1], f[2]))  # Día, Hora, Salón
+        elif len(fila) >= 3 and identificar_dia(fila[0]) and not fila[i_cod]:
+            dia, hora, salon = fila[:3]
+            horario.append((dia, hora, salon))
 
     if not estudiantes:
         raise ValueError("No encontré filas de estudiantes (código numérico).")
@@ -160,82 +175,82 @@ def leer_pdf(pdf_path):
 def guardar_excel(datos, xlsx_path, titulo):
     """Excel con una columna por clase agrupada bajo 'SEMANA N', más TOTAL y %."""
     dias, semanas = datos["dias"], datos["semanas"]
-    n_ses = len(dias)
-    COL0 = 6                                  # primera columna de sesiones (F)
-    col_total, col_pct = COL0 + n_ses, COL0 + n_ses + 1
-    ultima = col_pct
+    col_total = PRIMERA_COLUMNA_CLASE + len(dias)
+    col_pct = col_total + 1
+    ultima_columna = col_pct
 
     relleno = PatternFill("solid", fgColor="D9EAF7")
-    fino = Side(style="thin", color="808080")
-    grueso = Side(style="medium", color="808080")
-    centro = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    izq = Alignment(horizontal="left", vertical="center")
+    borde_fino = Side(style="thin", color="808080")
+    borde_grueso = Side(style="medium", color="808080")
+    centrado = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    a_la_izquierda = Alignment(horizontal="left", vertical="center")
 
-    wb = Workbook()
-    ws = wb.active
-    ws.title = NOMBRE_HOJA
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = NOMBRE_HOJA
 
     # Título
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ultima)
-    ws.cell(1, 1, titulo).font = Font(bold=True, size=12)
-    ws.cell(1, 1).fill = relleno
-    ws.cell(1, 1).alignment = Alignment(vertical="center")
-    ws.row_dimensions[1].height = 22
+    hoja.merge_cells(start_row=1, start_column=1, end_row=1, end_column=ultima_columna)
+    hoja.cell(1, 1, titulo).font = Font(bold=True, size=12)
+    hoja.cell(1, 1).fill = relleno
+    hoja.cell(1, 1).alignment = Alignment(vertical="center")
+    hoja.row_dimensions[1].height = 22
 
     # Encabezados fijos (combinados en filas 2-3)
-    for c, texto in enumerate(["DIA", "HORA", "SALON", "CODIGO", "NOMBRE"], start=1):
-        ws.cell(2, c, texto)
-        ws.merge_cells(start_row=2, start_column=c, end_row=3, end_column=c)
-    ws.cell(2, col_total, "TOTAL")
-    ws.merge_cells(start_row=2, start_column=col_total, end_row=3, end_column=col_total)
-    ws.cell(2, col_pct, "%")
-    ws.merge_cells(start_row=2, start_column=col_pct, end_row=3, end_column=col_pct)
+    for columna, texto in enumerate(["DIA", "HORA", "SALON", "CODIGO", "NOMBRE"], start=1):
+        hoja.cell(2, columna, texto)
+        hoja.merge_cells(start_row=2, start_column=columna, end_row=3, end_column=columna)
+    for columna, texto in ((col_total, "TOTAL"), (col_pct, "%")):
+        hoja.cell(2, columna, texto)
+        hoja.merge_cells(start_row=2, start_column=columna, end_row=3, end_column=columna)
 
     # Encabezado por semanas: SEMANA N combinada sobre sus días
     inicios_semana = set()
-    for n, posiciones in enumerate(semanas, start=1):
-        c1, c2 = COL0 + posiciones[0], COL0 + posiciones[-1]
-        inicios_semana.add(c1)
-        ws.cell(2, c1, f"SEMANA {n}")
-        if c2 > c1:
-            ws.merge_cells(start_row=2, start_column=c1, end_row=2, end_column=c2)
-        for p in posiciones:
-            ws.cell(3, COL0 + p, dias[p])
+    for numero, posiciones in enumerate(semanas, start=1):
+        primera = PRIMERA_COLUMNA_CLASE + posiciones[0]
+        ultima = PRIMERA_COLUMNA_CLASE + posiciones[-1]
+        inicios_semana.add(primera)
+        hoja.cell(2, primera, f"SEMANA {numero}")
+        if ultima > primera:
+            hoja.merge_cells(start_row=2, start_column=primera, end_row=2, end_column=ultima)
+        for posicion in posiciones:
+            hoja.cell(3, PRIMERA_COLUMNA_CLASE + posicion, dias[posicion])
 
     # Filas: primero el horario (Día/Hora/Salón), luego los estudiantes
-    fila = 4
-    for d, h, s in datos["horario"]:
-        ws.cell(fila, 1, d)
-        ws.cell(fila, 2, h)
-        ws.cell(fila, 3, s)
+    fila = FILAS_ENCABEZADO + 1
+    for dia, hora, salon in datos["horario"]:
+        hoja.cell(fila, 1, dia)
+        hoja.cell(fila, 2, hora)
+        hoja.cell(fila, 3, salon)
         fila += 1
-    for e in datos["estudiantes"]:
-        ws.cell(fila, 4, e["codigo"]).number_format = "@"  # texto: conserva ceros iniciales
-        ws.cell(fila, 5, e["nombre"])
-        for p, v in enumerate(e["valores"]):
-            if v is not None:
-                ws.cell(fila, COL0 + p, v)
-        if e["total"] is not None:
-            ws.cell(fila, col_total, e["total"])
-        if e["pct"] is not None:
-            ws.cell(fila, col_pct, e["pct"]).number_format = "0%"
+    for estudiante in datos["estudiantes"]:
+        hoja.cell(fila, 4, estudiante["codigo"]).number_format = "@"  # texto: conserva ceros iniciales
+        hoja.cell(fila, 5, estudiante["nombre"])
+        for posicion, valor in enumerate(estudiante["valores"]):
+            if valor is not None:
+                hoja.cell(fila, PRIMERA_COLUMNA_CLASE + posicion, valor)
+        if estudiante["total"] is not None:
+            hoja.cell(fila, col_total, estudiante["total"])
+        if estudiante["pct"] is not None:
+            hoja.cell(fila, col_pct, estudiante["pct"]).number_format = "0%"
         fila += 1
     ultima_fila = fila - 1
 
     # Formato
-    for r in range(2, ultima_fila + 1):
-        for c in range(1, ultima + 1):
-            celda = ws.cell(r, c)
-            celda.border = Border(left=grueso if c in inicios_semana else fino,
-                                  right=fino, top=fino, bottom=fino)
-            celda.alignment = izq if (c == 5 and r > 3) else centro
-            if r <= 3:
+    for numero_fila in range(2, ultima_fila + 1):
+        for columna in range(1, ultima_columna + 1):
+            celda = hoja.cell(numero_fila, columna)
+            celda.border = Border(left=borde_grueso if columna in inicios_semana else borde_fino,
+                                  right=borde_fino, top=borde_fino, bottom=borde_fino)
+            es_nombre = columna == 5 and numero_fila > FILAS_ENCABEZADO
+            celda.alignment = a_la_izquierda if es_nombre else centrado
+            if numero_fila <= FILAS_ENCABEZADO:
                 celda.font = Font(bold=True)
                 celda.fill = relleno
 
     anchos = {1: 12, 2: 15, 3: 10, 4: 14, 5: 32, col_total: 8, col_pct: 8}
-    for c in range(1, ultima + 1):
-        ws.column_dimensions[get_column_letter(c)].width = anchos.get(c, 5)
+    for columna in range(1, ultima_columna + 1):
+        hoja.column_dimensions[get_column_letter(columna)].width = anchos.get(columna, 5)
 
-    ws.freeze_panes = "F4"
-    wb.save(xlsx_path)
+    hoja.freeze_panes = f"{get_column_letter(PRIMERA_COLUMNA_CLASE)}{FILAS_ENCABEZADO + 1}"  # F4
+    libro.save(xlsx_path)

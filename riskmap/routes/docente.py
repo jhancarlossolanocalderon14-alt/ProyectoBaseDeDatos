@@ -1,7 +1,6 @@
 """Interfaz del docente para los grupos que tiene asignados."""
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
-from werkzeug.exceptions import HTTPException
 
 from ..auth import requiere_docente
 from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, es_esquema_anterior, mensaje_error_bd
@@ -63,20 +62,17 @@ def grupo(id_grupo):
 @bp.get("/docente/calificaciones")
 @requiere_docente
 def calificaciones():
+    """Grupos del docente y, si se eligió uno (?id_grupo=), las notas de sus estudiantes."""
+    id_grupo = request.args.get("id_grupo", "").strip()
+    if id_grupo and not id_grupo.isdigit():
+        abort(400)
     grupos, grupo, estudiantes = [], None, []
     try:
         grupos = listar_grupos_docente(session["usuario"]["id_usuario"])
-        if request.args.get("id_grupo"):
-            try:
-                id_grupo = int(request.args["id_grupo"])
-            except ValueError:
-                abort(400)
-            try:
-                grupo, estudiantes = consultar_calificaciones(session["usuario"]["id_usuario"], id_grupo)
-            except PermissionError:
-                abort(403)
-    except HTTPException:
-        raise
+        if id_grupo:
+            grupo, estudiantes = consultar_calificaciones(session["usuario"]["id_usuario"], int(id_grupo))
+    except PermissionError:
+        abort(403)
     except Exception as error:
         current_app.logger.exception("No se pudieron consultar las calificaciones")
         flash(mensaje_error_bd(error, "No se pudieron consultar las calificaciones. "

@@ -8,6 +8,7 @@ de carga ni hay que indicar el corte.
 """
 
 import re
+from typing import NamedTuple
 
 import openpyxl
 
@@ -15,6 +16,15 @@ from ..database import transaccion
 from ..texto import limpiar, normalizar
 from .grupos import bloquear_grupo
 from .matriculas import buscar_matricula
+
+
+class RegistroInasistencia(NamedTuple):
+    """Faltas de un estudiante listas para guardar."""
+    fila: int          # número de fila (o de estudiante en el PDF), para los mensajes
+    codigo: str
+    semanas: dict      # {número de semana: faltas}
+    total: int         # TOTAL del reporte (o la suma de las semanas si no viene)
+    porcentaje: float  # % de inasistencia de 0 a 100, o None si el reporte no lo trae
 
 
 def _entero(valor, descripcion):
@@ -55,7 +65,7 @@ def _porcentaje(valor, descripcion):
 
 
 def _registro(numero, codigo, clases_por_semana, total, porcentaje, donde, vistos, avisos, origen):
-    """Arma (fila, codigo, {semana: faltas}, total, porcentaje) y valida contra el TOTAL."""
+    """Arma el RegistroInasistencia de un estudiante y valida las semanas contra el TOTAL."""
     if codigo in vistos:
         raise ValueError(f"El código {codigo} está repetido ({donde}).")
     vistos.add(codigo)
@@ -68,12 +78,12 @@ def _registro(numero, codigo, clases_por_semana, total, porcentaje, donde, visto
     elif semanas and total != suma:
         avisos.append(f"{codigo}: el TOTAL del {origen} ({total}) no coincide con la suma de las "
                       f"semanas ({suma}); se guardan las semanas.")
-    return (numero, codigo, semanas, total, _porcentaje(porcentaje, f"% en {donde}"))
+    return RegistroInasistencia(numero, codigo, semanas, total, _porcentaje(porcentaje, f"% en {donde}"))
 
 
 def leer_inasistencias(archivo):
     """Lee el Excel por semanas (scripts/pdf_inasistencia.py). Devuelve (registros, avisos),
-    con registros = [(fila, codigo, {semana: faltas}, total, porcentaje), ...]."""
+    con registros = [RegistroInasistencia, ...]."""
     libro = openpyxl.load_workbook(archivo, data_only=True)
     hoja = libro["Datos"] if "Datos" in libro.sheetnames else libro.worksheets[0]
     filas = [list(fila) for fila in hoja.iter_rows(values_only=True)]
@@ -141,15 +151,16 @@ def guardar_inasistencias(cursor, id_grupo, registros, resumen):
     """Guarda las faltas por semana con el cursor de una transacción abierta (sin commit).
 
     Cada semana del reporte se escribe o se reemplaza, y el % se guarda en la matrícula.
-    Actualiza en `resumen` los contadores estudiantes, semanas y omitidos, agrega avisos y
-    deja en resumen["guardados"] {codigo: semanas guardadas}. El llamador bloquea el grupo.
+    Suma en `resumen` los contadores estudiantes, semanas y omitidos. Devuelve
+    (guardados, avisos): {codigo: semanas guardadas} y los estudiantes que se omitieron.
+    El llamador bloquea el grupo.
     """
-    avisos = resumen["avisos"]
-    guardados = resumen.setdefault("guardados", {})
-    for numero, codigo, semanas, _total, porcentaje in registros:
+    guardados, avisos = {}, []
+    for registro in registros:
+        codigo, semanas, porcentaje = registro.codigo, registro.semanas, registro.porcentaje
         id_matricula = buscar_matricula(cursor, codigo, id_grupo)
         if id_matricula is None:
-            avisos.append(f"{codigo} (fila {numero}): no está vinculado al grupo; se omitió.")
+            avisos.append(f"{codigo} (fila {registro.fila}): no está vinculado al grupo; se omitió.")
             resumen["omitidos"] += 1
             continue
         for semana, cantidad in semanas.items():
@@ -168,6 +179,7 @@ def guardar_inasistencias(cursor, id_grupo, registros, resumen):
         resumen["estudiantes"] += 1
         resumen["semanas"] += len(semanas)
         guardados[codigo] = len(semanas)
+    return guardados, avisos
 
 
 def importar_inasistencias(archivo, id_grupo):
@@ -176,8 +188,8 @@ def importar_inasistencias(archivo, id_grupo):
     Devuelve un resumen con estudiantes, semanas, omitidos y avisos.
     """
     registros, avisos = leer_inasistencias(archivo)
-    resumen = {"estudiantes": 0, "semanas": 0, "omitidos": 0, "avisos": avisos}
+    resumen = {"estudiantes": 0, "semanas": 0, "omitidos": 0}
     with transaccion() as cursor:
         bloquear_grupo(cursor, id_grupo)
-        guardar_inasistencias(cursor, id_grupo, registros, resumen)
-    return resumen
+        _, avisos_guardado = guardar_inasistencias(cursor, id_grupo, registros, resumen)
+    return {**resumen, "avisos": avisos + avisos_guardado}

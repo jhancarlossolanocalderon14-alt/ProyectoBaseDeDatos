@@ -1,6 +1,7 @@
 """Consulta e importación de calificaciones de los grupos asignados al docente."""
 
 from decimal import Decimal, InvalidOperation
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -12,6 +13,14 @@ from .matriculas import buscar_matricula
 # Columna del reporte → número de corte en la tabla calificacion.
 CORTES = {"P1": 1, "P2": 2, "Exa": 3}
 MINIMA, MAXIMA = Decimal(NOTA_MINIMA), Decimal(NOTA_MAXIMA)
+FILAS_DE_TITULO = 3  # el encabezado puede estar en la fila 1, 2 o 3
+
+
+class RegistroNotas(NamedTuple):
+    """Notas de un estudiante listas para guardar."""
+    fila: int    # número de fila en el archivo, para los mensajes de error
+    codigo: str
+    notas: dict  # {número de corte: Decimal}
 
 
 def leer_calificaciones(archivo):
@@ -20,24 +29,39 @@ def leer_calificaciones(archivo):
     return interpretar_calificaciones([list(fila) for fila in datos.itertuples(index=False, name=None)])
 
 
+def _buscar_encabezado(tabla):
+    """(índice, nombres de columna) de la fila con Código y al menos un corte; ValueError si no está."""
+    for indice, fila in enumerate(tabla[:FILAS_DE_TITULO]):
+        nombres = [valor.strip() for valor in fila]
+        if "Código" in nombres and any(corte in nombres for corte in CORTES):
+            return indice, nombres
+    raise ValueError("El Excel debe incluir Código y al menos una columna P1, P2 o Exa "
+                     "en la fila 1, 2 o 3.")
+
+
+def _leer_nota(texto, corte, numero):
+    """Nota de una celda como Decimal entre la mínima y la máxima, con hasta dos decimales."""
+    try:
+        nota = Decimal(texto.replace(",", "."))
+    except InvalidOperation:
+        raise ValueError(f"Nota inválida en la fila {numero}, columna {corte}.") from None
+    if not nota.is_finite() or not MINIMA <= nota <= MAXIMA:
+        raise ValueError(f"La nota de {corte} en la fila {numero} debe estar entre "
+                         f"{NOTA_MINIMA} y {NOTA_MAXIMA},0.")
+    if nota != nota.quantize(Decimal("0.01")):
+        raise ValueError(f"La nota de {corte} en la fila {numero} debe tener como máximo dos decimales.")
+    return nota
+
+
 def interpretar_calificaciones(filas, permitir_vacio=False):
     """Valida una tabla de calificaciones dada como lista de filas de texto.
 
     La usan el Excel del docente y el PDF importado desde la web. Devuelve
-    (registros, omitidos, ignoradas), donde registros = [(fila, codigo, {corte: Decimal})].
+    (registros, omitidos, ignoradas), con registros = [RegistroNotas(fila, codigo, {corte: Decimal})].
     Con permitir_vacio=True, un reporte sin ninguna nota devuelve registros vacíos en vez de error.
     """
     tabla = [["" if valor is None else str(valor) for valor in fila] for fila in filas]
-    # Admite encabezados en la primera fila y reportes con dos filas de título.
-    encabezado = None
-    for indice in range(min(3, len(tabla))):
-        nombres = [valor.strip() for valor in tabla[indice]]
-        if "Código" in nombres and any(corte in nombres for corte in CORTES):
-            encabezado = indice
-            break
-    if encabezado is None:
-        raise ValueError("El Excel debe incluir Código y al menos una columna P1, P2 o Exa "
-                         "en la fila 1, 2 o 3.")
+    encabezado, nombres = _buscar_encabezado(tabla)
     relevantes = ["Código"] + [corte for corte in CORTES if corte in nombres]
     if any(nombres.count(columna) != 1 for columna in relevantes):
         raise ValueError("Los encabezados Código, P1, P2 y Exa no deben repetirse.")
@@ -47,21 +71,8 @@ def interpretar_calificaciones(filas, permitir_vacio=False):
     filas = []
     for numero, fila in enumerate(tabla[encabezado + 1:], start=encabezado + 2):
         fila = fila + [""] * (len(nombres) - len(fila))
-        notas = {}
-        for corte in relevantes[1:]:
-            valor = fila[posiciones[corte]].strip()
-            if not valor:
-                continue
-            try:
-                nota = Decimal(valor.replace(",", "."))
-            except InvalidOperation:
-                raise ValueError(f"Nota inválida en la fila {numero}, columna {corte}.") from None
-            if not nota.is_finite() or not MINIMA <= nota <= MAXIMA:
-                raise ValueError(f"La nota de {corte} en la fila {numero} debe estar entre "
-                                 f"{NOTA_MINIMA} y {NOTA_MAXIMA},0.")
-            if nota != nota.quantize(Decimal("0.01")):
-                raise ValueError(f"La nota de {corte} en la fila {numero} debe tener como máximo dos decimales.")
-            notas[corte] = nota
+        notas = {corte: _leer_nota(fila[posiciones[corte]].strip(), corte, numero)
+                 for corte in relevantes[1:] if fila[posiciones[corte]].strip()}
         filas.append((numero, fila[posiciones["Código"]].strip(), notas))
 
     # 2) El portal muestra 0.0 en los cortes que aún no se han calificado. Si TODOS los
@@ -84,7 +95,7 @@ def interpretar_calificaciones(filas, permitir_vacio=False):
         if codigo.casefold() in codigos:
             raise ValueError(f"El código {codigo} está repetido en el archivo (fila {numero}).")
         codigos.add(codigo.casefold())
-        registros.append((numero, codigo, notas))
+        registros.append(RegistroNotas(numero, codigo, notas))
     if not registros and not permitir_vacio:
         if ignoradas:
             raise ValueError(f"El archivo no contiene calificaciones para cargar: {', '.join(ignoradas)} "
