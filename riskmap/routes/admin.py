@@ -150,7 +150,7 @@ def guardar_registro(tabla):
 
     try:
         with transaccion() as cursor:
-            campos, pk = obtener_campos(cursor, tabla)
+            campos, pk = obtener_campos(cursor, tabla, opciones_fk=False)
             if accion == "eliminar":
                 _eliminar(cursor, tabla, pk, pk_valor)
             elif accion == "crear":

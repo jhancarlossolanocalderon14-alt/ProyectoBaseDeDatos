@@ -15,7 +15,7 @@ import openpyxl
 from ..database import transaccion
 from ..texto import limpiar, normalizar
 from .grupos import bloquear_grupo
-from .matriculas import buscar_matricula
+from .matriculas import matriculas_por_codigo
 
 
 class RegistroInasistencia(NamedTuple):
@@ -156,29 +156,40 @@ def guardar_inasistencias(cursor, id_grupo, registros, resumen):
     El llamador bloquea el grupo.
     """
     guardados, avisos = {}, []
+    if not registros:
+        return guardados, avisos
+    # Dos lecturas para todo el grupo y escrituras en lote, en vez de 2 consultas por semana.
+    matriculas = matriculas_por_codigo(cursor, id_grupo)
+    cursor.execute("""SELECT i.id_inasistencia, i.id_matricula, i.semana FROM inasistencia i
+                      JOIN matricula m ON m.id_matricula = i.id_matricula
+                      WHERE m.id_grupo = %s""", (id_grupo,))
+    existentes = {(fila["id_matricula"], fila["semana"]): fila["id_inasistencia"] for fila in cursor.fetchall()}
+
+    nuevas, reemplazos, porcentajes = [], [], []
     for registro in registros:
-        codigo, semanas, porcentaje = registro.codigo, registro.semanas, registro.porcentaje
-        id_matricula = buscar_matricula(cursor, codigo, id_grupo)
+        id_matricula = matriculas.get(registro.codigo.casefold())
         if id_matricula is None:
-            avisos.append(f"{codigo} (fila {registro.fila}): no está vinculado al grupo; se omitió.")
+            avisos.append(f"{registro.codigo} (fila {registro.fila}): no está vinculado al grupo; se omitió.")
             resumen["omitidos"] += 1
             continue
-        for semana, cantidad in semanas.items():
-            cursor.execute("SELECT id_inasistencia FROM inasistencia WHERE id_matricula = %s AND semana = %s",
-                           (id_matricula, semana))
-            existente = cursor.fetchone()
-            if existente:
-                cursor.execute("UPDATE inasistencia SET cantidad = %s WHERE id_inasistencia = %s",
-                               (cantidad, existente["id_inasistencia"]))
+        for semana, cantidad in registro.semanas.items():
+            id_inasistencia = existentes.get((id_matricula, semana))
+            if id_inasistencia:
+                reemplazos.append((cantidad, id_inasistencia))
             else:
-                cursor.execute("INSERT INTO inasistencia (id_matricula, semana, cantidad) VALUES (%s, %s, %s)",
-                               (id_matricula, semana, cantidad))
-        if porcentaje is not None:
-            cursor.execute("UPDATE matricula SET porcentaje_inasistencia = %s WHERE id_matricula = %s",
-                           (porcentaje, id_matricula))
+                nuevas.append((id_matricula, semana, cantidad))
+        if registro.porcentaje is not None:
+            porcentajes.append((registro.porcentaje, id_matricula))
         resumen["estudiantes"] += 1
-        resumen["semanas"] += len(semanas)
-        guardados[codigo] = len(semanas)
+        resumen["semanas"] += len(registro.semanas)
+        guardados[registro.codigo] = len(registro.semanas)
+    if reemplazos:
+        cursor.executemany("UPDATE inasistencia SET cantidad = %s WHERE id_inasistencia = %s", reemplazos)
+    if nuevas:
+        cursor.executemany("INSERT INTO inasistencia (id_matricula, semana, cantidad) VALUES (%s, %s, %s)", nuevas)
+    if porcentajes:
+        cursor.executemany("UPDATE matricula SET porcentaje_inasistencia = %s WHERE id_matricula = %s",
+                           porcentajes)
     return guardados, avisos
 
 

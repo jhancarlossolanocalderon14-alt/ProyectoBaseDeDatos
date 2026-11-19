@@ -8,7 +8,7 @@ import pandas as pd
 from ..constants import NOTA_MAXIMA, NOTA_MINIMA
 from ..database import consulta, transaccion
 from .grupos import bloquear_grupo, obtener_grupo_docente
-from .matriculas import buscar_matricula
+from .matriculas import matriculas_por_codigo
 
 # Columna del reporte → número de corte en la tabla calificacion.
 CORTES = {"P1": 1, "P2": 2, "Exa": 3}
@@ -112,23 +112,33 @@ def guardar_calificaciones(cursor, id_grupo, registros, resumen):
     creados y actualizados (filas de nota) y notas. El llamador comprueba los permisos
     sobre el grupo y lo bloquea antes de llamar.
     """
-    for numero, codigo, notas in registros:
-        id_matricula = buscar_matricula(cursor, codigo, id_grupo)
+    if not registros:
+        return
+    # Dos lecturas para todo el grupo y escrituras en lote, en vez de 2 o 3 consultas por nota.
+    matriculas = matriculas_por_codigo(cursor, id_grupo)
+    cursor.execute("""SELECT c.id_calificacion, c.id_matricula, c.corte FROM calificacion c
+                      JOIN matricula m ON m.id_matricula = c.id_matricula
+                      WHERE m.id_grupo = %s""", (id_grupo,))
+    existentes = {(fila["id_matricula"], fila["corte"]): fila["id_calificacion"] for fila in cursor.fetchall()}
+
+    nuevas, reemplazos = [], []
+    for registro in registros:
+        id_matricula = matriculas.get(registro.codigo.casefold())
         if id_matricula is None:
-            raise ValueError(f"El estudiante {codigo} de la fila {numero} no está vinculado al grupo.")
-        for corte, nota in notas.items():
-            cursor.execute("SELECT id_calificacion FROM calificacion WHERE id_matricula = %s AND corte = %s",
-                           (id_matricula, corte))
-            existente = cursor.fetchone()
-            if existente:
-                cursor.execute("UPDATE calificacion SET nota = %s WHERE id_calificacion = %s",
-                               (nota, existente["id_calificacion"]))
-                resumen["actualizados"] += 1
+            raise ValueError(f"El estudiante {registro.codigo} de la fila {registro.fila} no está vinculado al grupo.")
+        for corte, nota in registro.notas.items():
+            id_calificacion = existentes.get((id_matricula, corte))
+            if id_calificacion:
+                reemplazos.append((nota, id_calificacion))
             else:
-                cursor.execute("INSERT INTO calificacion (id_matricula, corte, nota) VALUES (%s, %s, %s)",
-                               (id_matricula, corte, nota))
-                resumen["creados"] += 1
-        resumen["notas"] += len(notas)
+                nuevas.append((id_matricula, corte, nota))
+        resumen["notas"] += len(registro.notas)
+    if reemplazos:
+        cursor.executemany("UPDATE calificacion SET nota = %s WHERE id_calificacion = %s", reemplazos)
+    if nuevas:
+        cursor.executemany("INSERT INTO calificacion (id_matricula, corte, nota) VALUES (%s, %s, %s)", nuevas)
+    resumen["creados"] += len(nuevas)
+    resumen["actualizados"] += len(reemplazos)
 
 
 def importar_calificaciones(archivo, id_usuario, id_grupo):

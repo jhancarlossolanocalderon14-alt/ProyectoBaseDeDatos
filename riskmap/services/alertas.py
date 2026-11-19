@@ -64,9 +64,12 @@ def listar_periodos(cursor):
     return cursor.fetchall()
 
 
-def listar_programas(cursor, id_usuario_docente=None):
-    """Programas registrados; con id_usuario_docente, solo aquellos en los que el docente tiene grupos."""
-    if id_usuario_docente is None:
+def listar_programas(cursor, id_usuario_docente=None, id_programa=None):
+    """Programas registrados; con id_usuario_docente, solo aquellos en los que el docente tiene
+    grupos; con id_programa, solo ese (el del Director)."""
+    if id_programa is not None:
+        cursor.execute("SELECT id_programa, nombre FROM programa WHERE id_programa = %s", (id_programa,))
+    elif id_usuario_docente is None:
         cursor.execute("SELECT id_programa, nombre FROM programa ORDER BY nombre")
     else:
         cursor.execute("""SELECT DISTINCT p.id_programa, p.nombre FROM programa p
@@ -230,14 +233,21 @@ def indicadores_por_grupo(evaluadas):
 def ordenar(elementos, clave):
     """Ordenamiento por mezcla (merge sort), de menor a mayor según clave(elemento).
 
-    Es estable: los elementos con la misma clave conservan su orden original. O(n log n)."""
-    if len(elementos) <= 1:
-        return list(elementos)
-    mitad = len(elementos) // 2
-    izquierda, derecha = ordenar(elementos[:mitad], clave), ordenar(elementos[mitad:], clave)
+    Es estable: los elementos con la misma clave conservan su orden original. O(n log n).
+    La clave de cada elemento se calcula una sola vez (no en cada comparación)."""
+    con_clave = [(clave(elemento), elemento) for elemento in elementos]
+    return [elemento for _, elemento in _ordenar_por_mezcla(con_clave)]
+
+
+def _ordenar_por_mezcla(pares):
+    """Merge sort de pares (clave, elemento); compara solo la clave."""
+    if len(pares) <= 1:
+        return list(pares)
+    mitad = len(pares) // 2
+    izquierda, derecha = _ordenar_por_mezcla(pares[:mitad]), _ordenar_por_mezcla(pares[mitad:])
     mezcla, i, j = [], 0, 0
     while i < len(izquierda) and j < len(derecha):
-        if clave(derecha[j]) < clave(izquierda[i]):
+        if derecha[j][0] < izquierda[i][0]:
             mezcla.append(derecha[j])
             j += 1
         else:

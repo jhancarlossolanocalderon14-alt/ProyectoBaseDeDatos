@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 
 import mysql.connector
+from flask import g, has_app_context
 from mysql.connector import errorcode
 
 from .config import BASE_DATOS
@@ -43,22 +44,48 @@ def conectar():
     return mysql.connector.connect(**BASE_DATOS)
 
 
+def _obtener_conexion():
+    """(conexión, propia). Dentro de una petición web se reutiliza una sola conexión, que se
+    cierra al terminar la petición (cerrar_conexion); fuera de Flask (scripts) se abre una
+    propia que el llamador debe cerrar."""
+    if not has_app_context():
+        return conectar(), True
+    if "conexion_bd" not in g:
+        g.conexion_bd = conectar()
+    return g.conexion_bd, False
+
+
+def cerrar_conexion(_error=None):
+    """Cierra la conexión de la petición, si se abrió alguna."""
+    conexion = g.pop("conexion_bd", None)
+    if conexion is not None:
+        conexion.close()
+
+
+def iniciar(app):
+    app.teardown_appcontext(cerrar_conexion)
+
+
 @contextmanager
 def consulta():
-    """Cursor de solo lectura (filas como diccionarios); cierra cursor y conexión al salir.
+    """Cursor de solo lectura (filas como diccionarios) que se cierra al salir del bloque.
 
         with consulta() as cursor:
             cursor.execute("SELECT ...")
     """
-    conexion = conectar()
+    conexion, propia = _obtener_conexion()
     try:
         cursor = conexion.cursor(dictionary=True)
         try:
             yield cursor
         finally:
             cursor.close()
+        if not propia:
+            # Termina la lectura para que el siguiente bloque de la petición vea datos actuales.
+            conexion.rollback()
     finally:
-        conexion.close()
+        if propia:
+            conexion.close()
 
 
 @contextmanager
@@ -66,7 +93,7 @@ def transaccion(confirmar=True):
     """Cursor de una transacción: commit al terminar el bloque y rollback si lanza una excepción.
 
     Con confirmar=False siempre se deshace (sirve para simular una carga, como la vista previa)."""
-    conexion = conectar()
+    conexion, propia = _obtener_conexion()
     try:
         cursor = conexion.cursor(dictionary=True)
         try:
@@ -82,7 +109,8 @@ def transaccion(confirmar=True):
         finally:
             cursor.close()
     finally:
-        conexion.close()
+        if propia:
+            conexion.close()
 
 
 # ---------- Estructura de la base ----------

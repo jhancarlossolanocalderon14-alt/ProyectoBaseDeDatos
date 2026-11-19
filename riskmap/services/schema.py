@@ -4,57 +4,66 @@ import re
 
 from ..constants import ETIQUETAS_ROL, TABLAS
 
-
 # Cómo se muestra una fila referenciada en las listas desplegables, cuando «nombre» no basta
 # (dos docentes pueden llamarse igual; el correo los distingue).
 ETIQUETAS_FK = {"docente": "CONCAT(nombre, ' · ', correo)"}
+COLUMNA_ETIQUETA = "nombre"  # columna que identifica una fila referenciada, si la tabla la tiene
+RE_NUMERICO = re.compile(r"(tinyint|smallint|mediumint|int|bigint|decimal|float|double)")
 
 
-def obtener_campos(cursor, tabla):
-    """(campos, pk) de la tabla para armar el formulario y el listado del administrador.
-
-    `cursor` debe ser un cursor con dictionary=True; `tabla` debe estar en constants.TABLAS."""
-    cursor.execute(f"SHOW COLUMNS FROM `{tabla}`")
-    campos = cursor.fetchall()
+def _opciones_fk(cursor, tabla):
+    """{columna FK: [(valor, etiqueta), ...]} con las filas que se pueden elegir en cada clave foránea."""
     cursor.execute("""SELECT COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
         FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s
         AND REFERENCED_TABLE_NAME IS NOT NULL""", (tabla,))
-    for fk in cursor.fetchall():
-        ref_tabla = fk["REFERENCED_TABLE_NAME"]
-        ref_col = fk["REFERENCED_COLUMN_NAME"]
-        if ref_tabla not in TABLAS:
-            continue
-        label_col = "nombre"
-        cursor.execute(f"SHOW COLUMNS FROM `{ref_tabla}`")
-        nombres = [x["Field"] for x in cursor.fetchall()]
-        if label_col not in nombres:
-            label_col = ref_col
-        expresion = ETIQUETAS_FK.get(ref_tabla, f"`{label_col}`")
-        cursor.execute(f"SELECT `{ref_col}` AS valor, {expresion} AS etiqueta FROM `{ref_tabla}` ORDER BY etiqueta")
-        opciones = cursor.fetchall()
-        for campo in campos:
-            if campo["Field"] == fk["COLUMN_NAME"]:
-                campo["options"] = [(o["valor"], o["etiqueta"]) for o in opciones]
-                campo["es_fk"] = True
+    claves = [fk for fk in cursor.fetchall() if fk["REFERENCED_TABLE_NAME"] in TABLAS]
+    if not claves:
+        return {}
+    # Una consulta para saber cuáles de las tablas referenciadas tienen columna «nombre».
+    referenciadas = sorted({fk["REFERENCED_TABLE_NAME"] for fk in claves})
+    cursor.execute("SELECT TABLE_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() "
+                   f"AND COLUMN_NAME=%s AND TABLE_NAME IN ({', '.join(['%s'] * len(referenciadas))})",
+                   (COLUMNA_ETIQUETA, *referenciadas))
+    con_nombre = {fila["TABLE_NAME"] for fila in cursor.fetchall()}
+
+    opciones = {}
+    for fk in claves:
+        ref_tabla, ref_columna = fk["REFERENCED_TABLE_NAME"], fk["REFERENCED_COLUMN_NAME"]
+        columna_etiqueta = COLUMNA_ETIQUETA if ref_tabla in con_nombre else ref_columna
+        expresion = ETIQUETAS_FK.get(ref_tabla, f"`{columna_etiqueta}`")
+        cursor.execute(f"SELECT `{ref_columna}` AS valor, {expresion} AS etiqueta FROM `{ref_tabla}` "
+                       "ORDER BY etiqueta")
+        opciones[fk["COLUMN_NAME"]] = [(fila["valor"], fila["etiqueta"]) for fila in cursor.fetchall()]
+    return opciones
+
+
+def obtener_campos(cursor, tabla, opciones_fk=True):
+    """(campos, pk) de la tabla para armar el formulario y el listado del administrador.
+
+    `cursor` debe ser un cursor con dictionary=True; `tabla` debe estar en constants.TABLAS.
+    Con opciones_fk=False no se cargan las filas de las tablas referenciadas (al guardar
+    solo hacen falta los nombres de las columnas)."""
+    cursor.execute(f"SHOW COLUMNS FROM `{tabla}`")
+    columnas = cursor.fetchall()
+    opciones = _opciones_fk(cursor, tabla) if opciones_fk else {}
 
     resultado = []
     pk = None
-    for campo in campos:
-        nombre, tipo = campo["Field"], campo["Type"]
-        if campo["Key"] == "PRI":
+    for columna in columnas:
+        nombre, tipo = columna["Field"], columna["Type"]
+        if columna["Key"] == "PRI":
             pk = nombre
-        extra = (campo["Extra"] or "").lower()
         if tabla == "usuario" and nombre == "password_hash":
             continue  # nunca se muestra; se reemplaza por el campo "clave" de abajo
-        es_auto = "auto_increment" in extra
+        es_auto = "auto_increment" in (columna["Extra"] or "").lower()
         entrada = {
             "name": nombre,
             "auto": es_auto,
-            "required": campo["Null"] == "NO" and not es_auto,
-            "input_type": "number" if re.match(r"(tinyint|smallint|mediumint|int|bigint|decimal|float|double)", tipo) else None,
-            "options": campo.get("options"),
+            "required": columna["Null"] == "NO" and not es_auto,
+            "input_type": "number" if RE_NUMERICO.match(tipo) else None,
+            "options": opciones.get(nombre),
             # Para mostrar «Nombre» en vez del número en las listas de registros.
-            "etiquetas": dict(campo["options"]) if campo.get("es_fk") else None,
+            "etiquetas": dict(opciones[nombre]) if nombre in opciones else None,
         }
         enum = re.fullmatch(r"enum\((.*)\)", tipo, re.I)
         if enum:

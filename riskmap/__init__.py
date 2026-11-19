@@ -43,9 +43,10 @@ def create_app():
     from .routes.importacion import bp as importacion_bp
     from .routes.riesgo import bp as riesgo_bp
     from .cli import crear_admin
-    from . import csrf
+    from . import csrf, database
 
     csrf.iniciar(app)
+    database.iniciar(app)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)

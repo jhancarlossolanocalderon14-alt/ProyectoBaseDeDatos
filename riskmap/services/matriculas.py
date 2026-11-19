@@ -24,6 +24,16 @@ def validar_estudiantes(filas):
     return estudiantes
 
 
+def _estudiantes_existentes(cursor, codigos):
+    """{codigo: fila con id_estudiante y correo} de los códigos que ya están en la base."""
+    if not codigos:
+        return {}
+    marcadores = ", ".join(["%s"] * len(codigos))
+    cursor.execute(f"SELECT id_estudiante, cod_estudiante, correo FROM estudiante "
+                   f"WHERE cod_estudiante IN ({marcadores})", tuple(codigos))
+    return {fila["cod_estudiante"].casefold(): fila for fila in cursor.fetchall()}
+
+
 def vincular_estudiantes(cursor, id_grupo, id_programa, estudiantes, resumen):
     """Crea los estudiantes que no existen y los matricula en el grupo (sin commit).
 
@@ -36,12 +46,16 @@ def vincular_estudiantes(cursor, id_grupo, id_programa, estudiantes, resumen):
     (NULL) y el correo se completa cuando llega el reporte de notas. Fuera de eso, los
     datos de un estudiante que ya existe no se modifican.
     """
+    # Dos consultas para todo el reporte, en vez de dos o tres por estudiante.
+    existentes = _estudiantes_existentes(cursor, list(dict.fromkeys(codigo for codigo, _, _ in estudiantes)))
+    cursor.execute("SELECT id_estudiante FROM matricula WHERE id_grupo = %s", (id_grupo,))
+    en_grupo = {fila["id_estudiante"] for fila in cursor.fetchall()}
+
     estados = {}
     for codigo, nombre, correo in estudiantes:
         if codigo in estados:
             continue  # repetido dentro del mismo reporte
-        cursor.execute("SELECT id_estudiante, correo FROM estudiante WHERE cod_estudiante = %s", (codigo,))
-        estudiante = cursor.fetchone()
+        estudiante = existentes.get(codigo.casefold())
         if estudiante:
             id_estudiante = estudiante["id_estudiante"]
             estado = "vinculado"
@@ -60,11 +74,7 @@ def vincular_estudiantes(cursor, id_grupo, id_programa, estudiantes, resumen):
                 estado = "nuevo_sin_correo"
             else:
                 estado = "nuevo"
-        cursor.execute(
-            "SELECT id_matricula FROM matricula WHERE id_grupo = %s AND id_estudiante = %s",
-            (id_grupo, id_estudiante),
-        )
-        if cursor.fetchone():
+        if id_estudiante in en_grupo:
             resumen["ya_en_grupo"] += 1
             estados[codigo] = "en_grupo"
             continue
@@ -75,10 +85,11 @@ def vincular_estudiantes(cursor, id_grupo, id_programa, estudiantes, resumen):
     return estados
 
 
-def buscar_matricula(cursor, codigo, id_grupo):
-    """id_matricula del estudiante (por código) en el grupo, o None si no está matriculado."""
-    cursor.execute("""SELECT m.id_matricula FROM matricula m
+def matriculas_por_codigo(cursor, id_grupo):
+    """{código del estudiante: id_matricula} de todas las matrículas del grupo, en una consulta.
+
+    Las claves van en casefold, como compara MySQL (intercalación sin distinción de mayúsculas)."""
+    cursor.execute("""SELECT e.cod_estudiante, m.id_matricula FROM matricula m
                       JOIN estudiante e ON e.id_estudiante = m.id_estudiante
-                      WHERE e.cod_estudiante = %s AND m.id_grupo = %s""", (codigo, id_grupo))
-    fila = cursor.fetchone()
-    return fila["id_matricula"] if fila else None
+                      WHERE m.id_grupo = %s""", (id_grupo,))
+    return {fila["cod_estudiante"].casefold(): fila["id_matricula"] for fila in cursor.fetchall()}

@@ -281,6 +281,29 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn("crashed", mensaje)
         connect.return_value.rollback.assert_called_once()
 
+    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    def test_users_table_is_checked_once_not_on_every_visit(self, ensure):
+        for _ in range(3):
+            self.assertEqual(self.client.get("/login").status_code, 200)
+        ensure.assert_called_once()
+
+    @patch("riskmap.database.conectar")
+    def test_database_down_on_login_post_shows_message(self, connect):
+        self.app.config["TABLA_USUARIOS_LISTA"] = True  # la tabla ya se comprobó antes
+        connect.side_effect = mysql.connector.InterfaceError(msg="Can't connect", errno=2003)
+        respuesta = self.client.post("/login", data={"correo": "a@usb.test", "clave": "x"})
+        self.assertEqual(respuesta.status_code, 503)
+        self.assertIn("No se pudo conectar con la base de datos", respuesta.get_data(as_text=True))
+
+    @patch("riskmap.database.conectar")
+    def test_one_database_connection_per_request(self, connect):
+        # docente/grupos hace tres consultas (grupos, reglas y resumen): antes abría tres conexiones.
+        self.login_as("docente")
+        connect.return_value.cursor.return_value.fetchall.return_value = []
+        self.assertEqual(self.client.get("/docente/grupos").status_code, 200)
+        connect.assert_called_once()
+        connect.return_value.close.assert_called_once()  # se cierra al terminar la petición
+
     def test_session_follows_role_changes_and_deleted_accounts(self):
         self.login_as("administrador")
         degradado = {"id_usuario": 1, "nombre": "Prueba", "correo": "prueba@usb.test",

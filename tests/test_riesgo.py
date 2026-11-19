@@ -6,6 +6,7 @@ from unittest.mock import patch
 from riskmap import create_app
 from riskmap.services import alertas
 
+from riskmap.routes.riesgo import alertas as alertas_routes
 from test_alertas import NIVELES, REGLAS, fila
 
 PROGRAMAS = [{"id_programa": 1, "nombre": "Ingeniería de Datos"}, {"id_programa": 2, "nombre": "Ingeniería de Sistemas"}]
@@ -55,7 +56,8 @@ class MapaRiesgoTests(Base):
             self.docentes.append(id_usuario_docente)  # None = todo el programa; un id = solo sus grupos
             return FILAS if id_programa == 1 else []
 
-        for nombre, valor in [("listar_programas", lambda cursor, id_usuario_docente=None: PROGRAMAS), ("listar_periodos", lambda cursor: PERIODOS),
+        for nombre, valor in [("listar_programas", lambda cursor, id_usuario_docente=None, id_programa=None:
+                               [p for p in PROGRAMAS if id_programa in (None, p["id_programa"])]), ("listar_periodos", lambda cursor: PERIODOS),
                               ("cargar_reglas", lambda cursor: (REGLAS, NIVELES)), ("consultar_resumen", consultar)]:
             parche = patch(f"riskmap.routes.riesgo.alertas.{nombre}", side_effect=valor)
             parche.start()
@@ -82,6 +84,8 @@ class MapaRiesgoTests(Base):
         self.assertEqual(self.consultas[-1], (9, 1))  # su programa y el periodo más reciente
         self.assertIsNone(self.docentes[-1])  # el Director ve todo su programa, no solo unos grupos
         self.assertNotIn("Ingeniería de Sistemas", html)  # no puede elegir otro programa
+        # Se consulta solo su programa, en vez de traerlos todos y filtrar en Python.
+        self.assertEqual(alertas_routes.listar_programas.call_args.kwargs, {"id_programa": 1})
         self.assertEqual(self.client.get("/riesgo?programa=2").status_code, 404)
         self.assertEqual(self.client.get("/riesgo/priorizacion?programa=2").status_code, 404)
         self.html("/riesgo?programa=1&periodo=8")

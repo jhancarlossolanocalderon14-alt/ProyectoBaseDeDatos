@@ -17,6 +17,10 @@ class Cursor:
         self.cursor.execute(sql.replace("%s", "?").replace(" FOR UPDATE", ""),
                             tuple(str(p) if isinstance(p, Decimal) else p for p in parametros))
 
+    def executemany(self, sql, filas):
+        for parametros in filas:
+            self.execute(sql, parametros)
+
     def fetchone(self):
         fila = self.cursor.fetchone()
         return dict(fila) if fila is not None else None

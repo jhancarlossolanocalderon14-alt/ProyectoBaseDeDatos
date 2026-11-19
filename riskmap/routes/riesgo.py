@@ -43,16 +43,19 @@ def cargar_contexto():
     es_director = usuario.get("rol") == "director_programa"
     # El docente solo ve los datos de sus grupos; el Director, los de todo su programa.
     id_docente = None if es_director else usuario.get("id_usuario")
+    solicitado = _entero("programa")
+    if es_director:
+        # El Director solo ve su programa, aunque escriba otro en la URL.
+        propio = usuario.get("id_programa")
+        if solicitado is not None and solicitado != propio:
+            abort(404)
+        solicitado = None
     with consulta() as cursor:
-        programas = alertas.listar_programas(cursor, id_docente)
-        periodos = alertas.listar_periodos(cursor)
-        solicitado = _entero("programa")
         if es_director:
-            # El Director solo ve su programa, aunque escriba otro en la URL.
-            if solicitado is not None and solicitado != usuario.get("id_programa"):
-                abort(404)
-            programas = [p for p in programas if p["id_programa"] == usuario.get("id_programa")]
-            solicitado = None
+            programas = alertas.listar_programas(cursor, id_programa=propio) if propio is not None else []
+        else:
+            programas = alertas.listar_programas(cursor, id_usuario_docente=id_docente)
+        periodos = alertas.listar_periodos(cursor)
         programa = _elegir(programas, "id_programa", solicitado)
         periodo = _elegir(periodos, "id_periodo", _entero("periodo"))
         evaluadas, niveles = [], []
