@@ -1,0 +1,35 @@
+{# Estudiantes de una asignatura o grupo, ya ordenados por prioridad.
+   Variables: matriculas (evaluadas) y enlace_ficha (True para Director y docente). #}
+{% import "riesgo/_macros.html" as r %}
+<div class="tablewrap">
+  <table class="tabla-casos">
+    <thead>
+      <tr>
+        <th scope="col" class="num sec">#</th><th scope="col">Código</th><th scope="col">Estudiante</th>
+        <th scope="col" class="num sec">P1</th><th scope="col" class="num sec">P2</th><th scope="col" class="num sec">Exa</th><th scope="col" class="num sec">Promedio</th>
+        <th scope="col" class="num sec">Faltas</th><th scope="col" class="num sec">% inasistencia</th>
+        <th scope="col" class="num">Puntaje</th><th scope="col">Nivel</th><th scope="col">Por qué</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in matriculas %}
+      <tr>
+        <td class="num muted sec">{{ loop.index }}</td>
+        <td class="c-codigo">{% if enlace_ficha %}<a href="{{ url_for('riesgo.estudiante', codigo=m.cod_estudiante, **ctx.filtros) }}">{{ m.cod_estudiante }}</a>{% else %}{{ m.cod_estudiante }}{% endif %}</td>
+        <td class="nombre">{{ m.estudiante }}</td>
+        <td class="num sec">{{ r.valor(m.corte_1) }}</td><td class="num sec">{{ r.valor(m.corte_2) }}</td><td class="num sec">{{ r.valor(m.corte_3) }}</td>
+        <td class="num sec">{{ r.valor(m.promedio_disponible) }}</td>
+        <td class="num sec">{{ m.total_faltas if m.semanas_registradas else '—' }}</td>
+        <td class="num sec">{{ r.valor(m.porcentaje_inasistencia, ' %') }}</td>
+        <td class="num c-puntaje"><strong>{{ '—' if m.sin_datos else m.puntaje }}</strong></td>
+        <td class="c-nivel">{{ r.nivel(m.color, m.nivel) }}</td>
+        <td class="motivos">{{ r.motivos(m.detalle) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="12" class="vacio">No hay estudiantes matriculados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="nota">«—» significa que el dato todavía no se ha importado. El puntaje suma los indicadores de la columna
+  «Por qué» (tope de 100) y se calcula sobre el promedio de los cortes ya calificados.</p>

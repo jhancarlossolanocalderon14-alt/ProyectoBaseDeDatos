@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('docente.grupos'), 'Mis grupos'), (None, 'Importar reportes')]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Importar reportes del grupo</h1>
+    <p class="banda-contexto">Arrastra los PDF que se descargan del portal académico: el de <strong>calificaciones</strong>
+      («Detalle Calificaciones»), el de <strong>inasistencia</strong> o ambos. La aplicación los lee
+      directamente, los convierte a Excel (lo descargas desde la vista previa) y te muestra qué se va a
+      guardar antes de confirmar.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if esquema_anterior %}
+  <div class="notice error" role="alert">
+    <strong>Falta actualizar la base de datos.</strong>
+    <p>{{ mensaje_esquema }}</p>
+    <p>En phpMyAdmin: base <code>uni_alert</code> → pestaña <strong>Importar</strong> → elige el archivo → <strong>Importar</strong>.
+      Conserva las cuentas y el catálogo (programas, asignaturas, grupos).</p>
+  </div>
+{% endif %}
+{% if not grupos or not programas %}
+  <div class="notice error" role="alert">
+    <strong>Todavía no puedes importar: {% if not grupos and not programas %}no hay grupos ni programas{% elif not grupos %}no hay grupos{% else %}no hay programas{% endif %} registrados.</strong>
+    <p>Solo puedes importar en los grupos que tienes asignados. Pide al administrador que cree tus grupos
+      (asignatura, periodo y tu nombre como docente) y que haya al menos un programa registrado.</p>
+  </div>
+{% endif %}
+<div class="dos-columnas">
+  <section class="card">
+    <form id="form-importar" method="post" enctype="multipart/form-data"
+          action="{{ url_for('importacion.previsualizar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid">
+        <div>
+          <label for="id_grupo">Grupo</label>
+          <select id="id_grupo" name="id_grupo" required>
+            <option value="">{{ 'Selecciona un grupo' if grupos else 'No hay grupos registrados' }}</option>
+            {% for g in grupos %}
+              <option value="{{ g.id_grupo }}" data-programa="{{ g.id_programa }}"
+                      {% if contexto.id_grupo == g.id_grupo %}selected{% endif %}>
+                {{ g.cod_grupo }} · {{ g.asignatura }} · semestre {{ g.semestre }} · {{ g.periodo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="id_programa">Programa para estudiantes nuevos</label>
+          <select id="id_programa" name="id_programa" required>
+            <option value="">{{ 'Selecciona un programa' if programas else 'No hay programas registrados' }}</option>
+            {% for p in programas %}
+              <option value="{{ p.id_programa }}" {% if contexto.id_programa == p.id_programa %}selected{% endif %}>{{ p.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <label for="reportes">Reportes PDF (uno o dos)</label>
+      <label class="zona-arrastre" for="reportes" id="zona-arrastre">
+        {{ ui.icono('pdf', 'zona-icono') }}
+        <strong>Arrastra aquí los PDF</strong>
+        <span>o haz clic para elegirlos · notas, inasistencia o ambos</span>
+        <input id="reportes" type="file" name="reportes" accept=".pdf,application/pdf" multiple required>
+      </label>
+      <ul id="lista-reportes" class="lista-archivos" aria-live="polite"></ul>
+
+      <button type="submit" id="boton-importar" {% if not grupos or not programas or esquema_anterior %}disabled{% endif %}>
+        {{ ui.icono('siguiente') }}Leer reportes y ver vista previa</button>
+    </form>
+  </section>
+  <aside class="card card-ayuda">
+    <h2>Cómo se guardan</h2>
+    <ul class="compacto">
+      <li>Los estudiantes se identifican por su código. Los que no existen se crean con el programa elegido
+        y todos se vinculan al grupo.</li>
+      <li>De las notas se guardan P1, P2 y Exa en los cortes 1, 2 y 3. Una columna que viene en 0 para
+        todos se toma como corte aún sin calificar.</li>
+      <li>El reporte de inasistencia trae todas las clases del semestre por semana. Se guardan las faltas
+        de cada semana y el % del reporte; al importar uno más reciente se actualizan.</li>
+      <li>El reporte de inasistencia no trae correos: si un estudiante solo aparece ahí, se crea sin correo y
+        el correo se completa cuando importes el de notas.</li>
+    </ul>
+  </aside>
+</div>
+<script src="{{ url_for('static', filename='js/importar.js') }}" defer></script>
+{% endblock %}

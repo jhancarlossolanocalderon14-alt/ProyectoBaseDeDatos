@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% from "_ui.html" import icono %}
+{% block banda %}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Mis grupos</h1>
+    <p class="banda-contexto">Abre un grupo para ver a sus estudiantes ordenados por prioridad, o importa los reportes
+      de notas e inasistencia que descargas del portal académico.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if grupos %}
+<section class="card">
+  <div class="tablewrap">
+    <table class="mapa">
+      <thead><tr><th scope="col">Grupo</th><th scope="col">Asignatura</th><th scope="col" class="sec">Periodo</th>
+        <th scope="col" class="num sec">Estudiantes</th><th scope="col" class="columna-barra">Nivel de riesgo</th>
+        <th scope="col">Acciones</th></tr></thead>
+      <tbody>
+        {% for g in grupos %}
+        <tr>
+          <th scope="row"><a href="{{ url_for('docente.grupo', id_grupo=g.id_grupo) }}">{{ g.cod_grupo }}</a>
+            <small>{{ g.nombre }}</small></th>
+          <td>{{ g.asignatura }}</td><td class="sec">{{ g.periodo }}</td><td class="num sec">{{ g.conteo.total }}</td>
+          <td class="columna-barra">{{ r.barra(g.conteo, fila=loop.index) }}</td>
+          <td><a class="enlace-accion" href="{{ url_for('importacion.formulario', id_grupo=g.id_grupo) }}">{{ icono('importar') }}Importar reportes</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+  <div class="notice">
+    <strong>No tienes grupos asignados.</strong>
+    <p>Pide al administrador de tu facultad que te asigne como docente en tus grupos.
+      Cuando lo haga, aquí verás cada grupo con el nivel de riesgo de sus estudiantes.</p>
+    <p class="notice-detalle">Dato para el administrador: tabla grupo, campo id_docente (tu nombre y correo de la cuenta).</p>
+  </div>
+{% endif %}
+{% endblock %}

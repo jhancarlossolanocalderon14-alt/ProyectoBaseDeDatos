@@ -1,5 +1,5 @@
 import mysql.connector
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 from ..auth import CAMPOS_SESION
 from ..database import conectar, asegurar_tabla_usuarios
@@ -19,7 +19,10 @@ def login():
     try:
         asegurar_tabla_usuarios()
     except mysql.connector.Error as error:
-        flash(f"No se pudo conectar con la base de datos: {error}", "error")
+        # El detalle técnico va al registro del servidor; la persona ve qué pasó y qué hacer.
+        current_app.logger.error("Sin conexión con MySQL en el inicio de sesión: %s", error)
+        flash("No se pudo conectar con la base de datos. Verifica que el servidor MySQL esté encendido "
+              "e inténtalo de nuevo.", "error")
         return render_template("auth/login.html", titulo="Iniciar sesión"), 503
     if request.method == "POST":
         correo = request.form.get("correo", "").strip().lower()

@@ -40,6 +40,8 @@ def create_app():
     from .routes.main import bp as main_bp
     from .routes.admin import bp as admin_bp
     from .routes.docente import bp as docente_bp
+    from .routes.importacion import bp as importacion_bp
+    from .routes.riesgo import bp as riesgo_bp
     from .cli import crear_admin
     from . import csrf
 
@@ -49,6 +51,8 @@ def create_app():
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(docente_bp)
+    app.register_blueprint(importacion_bp)
+    app.register_blueprint(riesgo_bp)
     app.cli.add_command(crear_admin)
 
     @app.context_processor

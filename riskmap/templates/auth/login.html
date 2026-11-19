@@ -1,17 +1,113 @@
 {% extends "base.html" %}
-{% block contenido %}
-<section class="card login-card">
-  <img class="login-logo" src="{{ url_for('static', filename='images/logo-universidad.png') }}" alt="Universidad Simón Bolívar">
-  <p class="eyebrow">riskMapUSB · Portal institucional</p>
-  <h1>Iniciar sesión</h1>
-  <p class="muted">Ingresa con tu cuenta institucional.</p>
-  <form method="post">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="correo">Correo institucional</label>
-    <input id="correo" name="correo" type="email" autocomplete="username" required>
-    <label for="clave">Contraseña</label>
-    <input id="clave" name="clave" type="password" autocomplete="current-password" required>
-    <button type="submit">Ingresar</button>
-  </form>
-</section>
+{% block titulo_documento %}Iniciar sesión | Alertas de Riesgo USB · Universidad Simón Bolívar{% endblock %}
+{% block clase_cuerpo %}acceso-fondo{% endblock %}
+{% block pagina %}
+{# Tras un intento fallido se conserva el correo y el foco pasa a la contraseña. #}
+{% set correo = request.form.get('correo', '') if request.method == 'POST' else '' %}
+{# Portales del pie. Un portal sin URL confirmada se muestra como texto, sin enlace. #}
+{% set portales = [
+  ("Unisimón", "https://www.unisimon.edu.co/cucuta/"),
+  ("Aula Extendida", "https://aulapregrado.unisimon.edu.co/"),
+  ("Portal Estudiantil", "https://cucuta.unisimon.edu.co/estudiante/"),
+] %}
+<main class="acceso-pagina">
+  <section class="acceso" aria-labelledby="acceso-titulo">
+    {# Firma doble, como Aula Extendida: universidad | nombre del proyecto con la franja de los niveles de riesgo.
+       En pantallas anchas se muestra el banner del usuario; en celular, la misma firma en HTML apilada,
+       porque el texto del banner sería ilegible a ese tamaño. Solo uno de los dos es visible a la vez. #}
+    <img class="acceso-banner" src="{{ url_for('static', filename='images/cabecera-acceso.webp') }}" width="960" height="334" alt="Universidad Simón Bolívar, Sede Cúcuta, Norte de Santander. Alertas de Riesgo USB">
+    <header class="acceso-cabecera">
+      <div class="acceso-institucion">
+        <img class="acceso-logo" src="{{ url_for('static', filename='images/logo-universidad-blanco.png') }}" alt="" width="572" height="349">
+        <p class="acceso-universidad">
+          <span class="acceso-universidad-linea1">Universidad</span>
+          <span class="acceso-universidad-linea2">Simón Bolívar</span>
+          <span class="acceso-universidad-sede"><span>Sede Cúcuta</span> <span>Norte de Santander</span></span>
+        </p>
+      </div>
+      <span class="acceso-separador" aria-hidden="true"></span>
+      <p class="acceso-proyecto">
+        <span class="acceso-proyecto-linea1">Alertas de</span>
+        <span class="acceso-proyecto-linea2">Riesgo USB</span>
+        <span class="acceso-proyecto-franja" aria-hidden="true"><span></span><span></span><span></span></span>
+      </p>
+    </header>
+
+    <div class="acceso-cuerpo">
+      <h1 id="acceso-titulo">Iniciar sesión</h1>
+
+      {% include "_avisos.html" %}
+
+      <form class="acceso-formulario" id="form-acceso" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="campo">
+          <label for="correo">Correo institucional</label>
+          <div class="campo-control">
+            <input id="correo" name="correo" type="email" value="{{ correo }}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required{% if not correo %} autofocus{% endif %}>
+            <svg class="campo-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.3 8.4-6.3"/></svg>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="clave">Contraseña</label>
+          <div class="campo-control">
+            <input id="clave" name="clave" type="password" autocomplete="current-password" aria-describedby="aviso-mayus" required{% if correo %} autofocus{% endif %}>
+            <svg class="campo-icono" id="icono-candado" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+            <button type="button" class="campo-boton" id="ver-clave" aria-label="Mostrar contraseña" aria-pressed="false" hidden>
+              <svg class="icono-mostrar" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="icono-ocultar" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.6 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></svg>
+            </button>
+          </div>
+          <p class="campo-aviso" id="aviso-mayus" aria-live="polite"></p>
+        </div>
+
+        <button type="submit" class="acceso-enviar" id="boton-ingresar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="m10 16 4-4-4-4"/><path d="M14 12H4"/></svg>
+          <span id="texto-ingresar">Ingresar</span>
+        </button>
+      </form>
+
+      <p class="acceso-ayuda">¿Necesitas acceso? Contacta al administrador de tu facultad.</p>
+    </div>
+
+    <footer class="acceso-pie">
+      <div class="acceso-pie-columnas">
+        <section aria-labelledby="pie-contacto">
+          <h2 id="pie-contacto">Información de Contacto</h2>
+          <ul class="acceso-contacto">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>
+              <span>PREGRADO:&nbsp;<a href="tel:+573160250396">3160250396</a></span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.3 8.4-6.3"/></svg>
+              <span>Correo:&nbsp;<a href="mailto:admisionescucuta@unisimon.edu.co">admisionescucuta@<wbr>unisimon.edu.co</a></span>
+            </li>
+          </ul>
+          <ul class="acceso-contacto">
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>
+              <span>POSGRADO:&nbsp;<a href="tel:+573175112056">317 5112056</a></span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.3 8.4-6.3"/></svg>
+              <span>Correo:&nbsp;<a href="mailto:admisionesposgradoscucuta@unisimon.edu.co">admisionesposgradoscucuta@<wbr>unisimon.edu.co</a></span>
+            </li>
+          </ul>
+        </section>
+        <nav aria-labelledby="pie-portales">
+          <h2 id="pie-portales">Portales</h2>
+          <ul class="acceso-portales">
+            {% for nombre, url in portales %}
+            <li>{% if url %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ nombre }}</a>{% else %}<span class="acceso-portal-inactivo">{{ nombre }}</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </nav>
+      </div>
+      <p class="acceso-derechos">Todos los derechos reservados © Universidad Simón Bolívar - 2026</p>
+    </footer>
+  </section>
+</main>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/acceso.js') }}" defer></script>{% endblock %}

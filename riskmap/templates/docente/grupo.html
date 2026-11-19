@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('docente.grupos'), 'Mis grupos'), (None, 'Grupo ' ~ grupo.cod_grupo)]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>{{ grupo.asignatura }} · grupo {{ grupo.cod_grupo }}</h1>
+    <p class="banda-contexto">{{ grupo.nombre }} · periodo {{ grupo.periodo }}</p>
+  </div>
+  <div class="banda-acciones">
+    <a class="button" href="{{ url_for('importacion.formulario', id_grupo=grupo.id_grupo) }}">{{ ui.icono('importar') }}Importar reportes PDF</a>
+    <a class="button secondary" href="{{ url_for('docente.calificaciones', id_grupo=grupo.id_grupo) }}">{{ ui.icono('excel') }}Cargar notas desde Excel</a>
+  </div>
+</div>
+{{ r.resumen(distribucion, 'estudiantes en el grupo') }}
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <div class="card-cabeza"><h2>Estudiantes por prioridad</h2></div>
+  {% set enlace_ficha = false %}
+  {% include "riesgo/_tabla_estudiantes.html" %}
+</section>
+<p class="nota-uso">Los niveles son indicadores internos para ordenar el seguimiento. No son diagnósticos,
+  sanciones ni predicciones de deserción.</p>
+{% endblock %}

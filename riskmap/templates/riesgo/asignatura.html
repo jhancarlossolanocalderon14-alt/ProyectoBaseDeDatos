@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('riesgo.programa', **ctx.filtros), 'Mapa de riesgo'),
+             (url_for('riesgo.semestre', numero=asignatura.semestre, **ctx.filtros), 'Semestre ' ~ asignatura.semestre),
+             (None, asignatura.asignatura)]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>{{ asignatura.asignatura }}</h1>
+    <p class="banda-contexto">Código {{ asignatura.cod_asignatura }} · semestre {{ asignatura.semestre }} · Programa {{ ctx.programa.nombre }} · periodo {{ ctx.periodo.nombre }}</p>
+  </div>
+</div>
+{{ r.resumen(distribucion, 'estudiantes matriculados') }}
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <div class="card-cabeza"><h2>Estudiantes por prioridad</h2></div>
+  {% set enlace_ficha = true %}
+  {% include "riesgo/_tabla_estudiantes.html" %}
+</section>
+{% endblock %}

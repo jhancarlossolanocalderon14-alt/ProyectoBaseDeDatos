@@ -46,21 +46,25 @@ def requiere_login(funcion):
     return envoltura
 
 
-def requiere_admin(funcion):
-    @wraps(funcion)
-    @requiere_login
-    def envoltura(*args, **kwargs):
-        if session["usuario"].get("rol") != "administrador":
-            abort(403)
-        return funcion(*args, **kwargs)
-    return envoltura
+def requiere_rol(*roles):
+    """Decorador: la vista solo responde a cuentas con alguno de esos roles (403 al resto).
+
+    Qué hace cada rol:
+      administrador      catálogo, cuentas y reglas de alerta;
+      docente            importa los PDF de sus grupos (y los descarga en Excel) y ve el mapa de
+                         riesgo de esos grupos;
+      director_programa  mapa de riesgo de su programa (solo consulta).
+    """
+    def decorador(funcion):
+        @wraps(funcion)
+        @requiere_login
+        def envoltura(*args, **kwargs):
+            if session["usuario"].get("rol") not in roles:
+                abort(403)
+            return funcion(*args, **kwargs)
+        return envoltura
+    return decorador
 
 
-def requiere_profesor(funcion):
-    @wraps(funcion)
-    @requiere_login
-    def envoltura(*args, **kwargs):
-        if session["usuario"].get("rol") != "profesor":
-            abort(403)
-        return funcion(*args, **kwargs)
-    return envoltura
+requiere_admin = requiere_rol("administrador")
+requiere_docente = requiere_rol("docente")

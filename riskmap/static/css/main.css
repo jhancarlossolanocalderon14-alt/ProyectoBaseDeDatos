@@ -1,86 +1,611 @@
-/* Paleta tomada del logo suministrado por la Universidad. */
+/* Alertas de Riesgo USB · Universidad Simón Bolívar, sede Cúcuta.
+   Paleta tomada del logo de la Universidad. Las fuentes van en el proyecto: la aplicación funciona sin internet. */
+
+/* ---------- Fuentes ---------- */
+/* Source Sans 3 (variable, pesos 200 a 900): todo el trabajo con datos, con cifras tabulares en las tablas. */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("../fonts/source-sans-3-latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* Capitales romanas, solo para el nombre de la universidad. */
+@font-face {
+  font-family: "Cinzel";
+  src: url("../fonts/cinzel-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+/* ---------- Tokens ---------- */
 :root {
+  --fuente: "Source Sans 3", "Segoe UI", Arial, sans-serif;
   --usb-green: #008334;
   --usb-green-dark: #005d26;
   --usb-green-soft: #edf7f0;
-  --text: #243c2f;
-  --muted: #5c6e63;
+  --verde-hover: #dcefe2;
+  --text: #1d2e24;
+  --muted: #566a5e;
   --border: #d6e4da;
+  --border-strong: #aabeb0;
   --surface: #fff;
-  font-family: "Segoe UI", Arial, sans-serif;
-  color: var(--text);
-  background: #f4f7f4;
+  --canvas: #f4f7f4;
+  /* Los tres niveles que calcula la aplicación, saturados: puntos, leyendas y la franja de la firma. */
+  --riesgo-rojo: #e2483b;
+  --riesgo-amarillo: #f2c230;
+  --riesgo-verde: #3cc165;
+  --riesgo-gris: #9aa79f;
+  --sombra-tarjeta: 0 1px 2px rgb(16 36 24 / .05), 0 10px 28px -16px rgb(16 36 24 / .22);
+  --curva: cubic-bezier(.16, 1, .3, 1);
+  --cabecera-alto: 116px;
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
-.site-header {
-  background: var(--surface);
-  border-top: 6px solid var(--usb-green);
-  border-bottom: 1px solid var(--border);
-  padding: 16px max(calc((100% - 1140px) / 2), 24px);
+html { -webkit-text-size-adjust: 100%; scrollbar-color: #b3c6b9 var(--canvas); }
+html:has(.cabecera) { scroll-padding-top: calc(var(--cabecera-alto) + 16px); }
+body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 400 16px/1.55 var(--fuente);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
-.brand { display: flex; align-items: center; gap: 18px; text-decoration: none; color: var(--usb-green-dark); }
-.brand-logo { width: 100px; height: 64px; object-fit: contain; }
-.brand-text { display: flex; flex-direction: column; gap: 5px; border-left: 1px solid var(--border); padding-left: 18px; }
-.brand-text strong { font-size: 21px; letter-spacing: -.5px; }
-.brand-text span, .header-caption { color: var(--muted); font-size: 13px; }
-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; font-size: 14px; }
-nav a, .back-link { color: var(--usb-green-dark); text-decoration: none; font-weight: 600; }
-nav a:hover, .back-link:hover { text-decoration: underline; }
-.user-info { font-weight: 600; }
-.user-info small { display: block; color: var(--muted); font-weight: 400; margin-top: 4px; }
-.logout-link { border: 1px solid var(--border); padding: 9px 12px; border-radius: 6px; }
-/* El botón de cerrar sesión se ve como los enlaces de la barra. */
-button.logout-link { margin: 0; background: none; color: var(--usb-green-dark); font: 600 14px "Segoe UI", Arial, sans-serif; }
-button.logout-link:hover { background: var(--usb-green-soft); text-decoration: underline; }
-main { width: 100%; max-width: 1140px; margin: 32px auto; padding: 0 24px; flex: 1; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin: 16px 0; box-shadow: 0 4px 18px #163b2210; }
-h1, h2 { color: var(--usb-green-dark); line-height: 1.25; }
-h1 { font-size: 28px; margin: 0 0 14px; letter-spacing: -.5px; }
-h2 { font-size: 20px; }
-p { line-height: 1.6; }
-.login-card { max-width: 460px; margin: 32px auto; padding: 36px; border-top: 4px solid var(--usb-green); }
-.login-logo { display: block; width: 195px; height: auto; margin: 0 auto 26px; }
-.eyebrow { color: var(--usb-green); font-size: 12px; font-weight: 700; letter-spacing: .6px; text-align: center; }
-.login-card h1, .login-card > .muted { text-align: center; }
-.login-card button { width: 100%; margin-top: 24px; }
-label { display: block; font-size: 14px; font-weight: 600; margin: 18px 0 7px; }
-input, select { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid #aabeb0; border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
-input:focus, select:focus { outline: 2px solid var(--usb-green); outline-offset: 2px; }
+::selection { background: #c6e4cf; color: #10301c; }
+input, select, textarea { caret-color: var(--usb-green-dark); accent-color: var(--usb-green); }
+a { color: var(--usb-green-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--usb-green); outline-offset: 3px; }
-button, .button { display: inline-block; margin-top: 16px; padding: 12px 17px; border: 0; border-radius: 6px; background: var(--usb-green); color: #fff; cursor: pointer; text-decoration: none; font: 600 14px "Segoe UI", Arial, sans-serif; text-align: center; }
-button:hover, .button:hover { background: var(--usb-green-dark); }
-button:disabled { opacity: .5; cursor: not-allowed; }
-.secondary { background: #e6f1e9; color: var(--usb-green-dark); }
-.secondary:hover { background: #d5e7da; }
-.danger { background: #a83434; }
-.danger:hover { background: #822626; }
-.notice { padding: 14px 18px; border-radius: 6px; background: #e5f3e9; border-left: 4px solid var(--usb-green); margin: 12px 0; overflow-wrap: anywhere; }
-.error { background: #fceeee; color: #7b2020; border-color: #a83434; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-.tablewrap { overflow: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-th { background: var(--usb-green-soft); color: var(--usb-green-dark); }
-tbody tr:hover { background: #f7faf7; }
-.inline { display: inline; }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
+h1 { margin: 0 0 14px; color: var(--usb-green-dark); font-size: 30px; letter-spacing: -.015em; }
+h2 { margin: 0 0 10px; color: var(--text); font-size: 20px; letter-spacing: -.005em; }
+h3 { margin: 20px 0 6px; color: var(--text); font-size: 16px; }
+p { line-height: 1.6; text-wrap: pretty; }
 .muted, small { color: var(--muted); }
-.actions { display: flex; gap: 8px; align-items: center; }
-.actions button, .actions .button { margin: 0; }
-footer { padding: 22px 24px; border-top: 1px solid var(--border); color: var(--muted); text-align: center; font-size: 12px; }
-footer span { margin: 0 8px; color: var(--usb-green); }
+code { padding: 1px 5px; border-radius: 4px; background: rgb(0 0 0 / .06); font-size: .92em; }
+.icono { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Cabecera de la aplicación ----------
+   Dos bandas que quedan fijas arriba al desplazarse: la firma blanca (universidad | proyecto,
+   como el banner institucional) con la cuenta a la derecha, y el menú en verde profundo.
+   Ocupa todo el ancho: la firma va a la esquina izquierda y la cuenta a la derecha. */
+.cabecera { position: sticky; top: 0; z-index: 20; background: var(--surface); view-transition-name: cabecera; }
+.cabecera-firma, .menu { padding-inline: clamp(16px, 2vw, 32px); }
+.cabecera-firma { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 70px; padding-block: 7px; }
+
+.firma { display: flex; align-items: center; min-width: 0; color: var(--text); text-decoration: none; }
+.firma:focus-visible { outline-offset: 6px; border-radius: 2px; }
+/* Firma copiada del banner institucional: «UNIVERSIDAD» repartida al ancho de «SIMÓN BOLÍVAR»
+   y debajo la línea oficial de la universidad, del mismo ancho, partida por una barra. */
+/* Tamaño guiado por Aula Extendida: barra de 70 px con una firma de unos 56 px de alto. */
+.firma-logo { display: block; flex: none; width: auto; height: 56px; }
+.firma-universidad { display: flex; flex-direction: column; margin-left: 8px; color: var(--usb-green); font-family: "Cinzel", "Times New Roman", serif; font-weight: 700; line-height: 1; text-transform: uppercase; }
+.firma-universidad-linea1 { display: flex; justify-content: space-between; font-size: 18px; line-height: .9; }
+/* 27 px de nombre y la línea oficial miden lo mismo (unos 228 px); si cambia uno, se ajusta el otro. */
+.firma-universidad-linea2 { margin-top: 2px; font-size: 27px; letter-spacing: 0; white-space: nowrap; }
+.firma-universidad-sede { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: 4px; color: #1b211d; font-family: var(--fuente); font-size: 7.6px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.firma-universidad-barra { flex: none; width: 1px; height: 9px; background: currentColor; }
+.firma-separador { flex: none; align-self: stretch; width: 1px; margin: 2px 18px; background: #1b211d; }
+.firma-proyecto { display: flex; flex-direction: column; color: #1b211d; font-size: 20px; line-height: 1.04; text-transform: uppercase; white-space: nowrap; }
+.firma-proyecto-linea1 { font-weight: 400; letter-spacing: .02em; }
+.firma-proyecto-linea2 { font-weight: 700; letter-spacing: .02em; }
+/* Los tres niveles que calcula la aplicación: verde, amarillo y rojo. */
+.firma-proyecto-franja { display: flex; height: 5px; margin-top: 6px; }
+.firma-proyecto-franja span { flex: 1; }
+.firma-proyecto-franja span:nth-child(1) { background: var(--riesgo-verde); }
+.firma-proyecto-franja span:nth-child(2) { background: var(--riesgo-amarillo); }
+.firma-proyecto-franja span:nth-child(3) { background: var(--riesgo-rojo); }
+
+.cuenta { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.cuenta-inicial { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border: 1px solid #c6dccd; border-radius: 50%; background: var(--usb-green-soft); color: var(--usb-green-dark); font-size: 16px; font-weight: 700; }
+.cuenta-datos { display: flex; flex-direction: column; min-width: 0; max-width: 220px; margin-right: 4px; line-height: 1.3; }
+.cuenta-datos strong, .cuenta-datos small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenta-datos strong { font-size: 15px; }
+.cuenta-datos small { font-size: 13px; }
+.cuenta-salir { margin: 0; }
+.boton-salir { gap: 8px; margin: 0; padding: 0 14px; border-color: var(--border); background: var(--surface); color: var(--usb-green-dark); }
+.boton-salir:hover { border-color: #b9d3c1; background: var(--usb-green-soft); }
+
+.menu { background: var(--usb-green-dark); }
+.menu ul { display: flex; gap: 2px; margin: 0 -16px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; }
+.menu a { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; color: #d7e9dd; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .15s ease-out, color .15s ease-out; }
+.menu a:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.menu a[aria-current="page"] { background: rgb(0 0 0 / .16); color: #fff; }
+/* Indicador del acceso actual: al navegar se desliza desde el acceso anterior (transición entre documentos). */
+.menu-indicador { position: absolute; right: 16px; bottom: 0; left: 16px; height: 3px; border-radius: 3px 3px 0 0; background: #fff; view-transition-name: menu-indicador; }
+.menu a:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* Cuando el contenido pasa por debajo, la cabecera gana una sombra corta (sin JavaScript). */
+@supports (animation-timeline: scroll()) {
+  .cabecera { animation: cabecera-sombra linear both; animation-timeline: scroll(); animation-range: 0 48px; }
+  @keyframes cabecera-sombra { to { box-shadow: 0 8px 18px -12px rgb(16 36 24 / .45); } }
+}
+
+/* ---------- Franja de la página ----------
+   Verde lavado de ancho completo bajo el menú: ruta, título, contexto, acciones y el resumen por nivel. */
+.columna, main { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 24px; }
+.banda { border-bottom: 1px solid var(--border); background: var(--usb-green-soft); }
+.banda > .columna { padding-block: 22px 26px; }
+.migas ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 15px; }
+.migas li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.migas a { font-weight: 600; text-decoration: none; }
+.migas a:hover { text-decoration: underline; }
+.migas .icono { width: 14px; height: 14px; color: var(--muted); }
+.migas [aria-current] { color: var(--muted); }
+.banda-cabeza { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; }
+.banda-titulo { flex: 1 1 420px; min-width: 0; }
+.banda h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.banda-contexto { max-width: 75ch; margin: 6px 0 0; color: var(--muted); font-size: 17px; line-height: 1.5; }
+.banda-contexto strong { color: var(--text); }
+.banda-acciones { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.banda-acciones > .button, .banda-acciones > form > button { margin: 0; }
+.banda-acciones > form { margin: 0; }
+.banda-nota { max-width: 80ch; margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+.banda-nivel { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
+.banda .filtros { margin: 0; }
+
+/* Resumen por nivel: total, barra grande y leyenda con cifra y porcentaje. */
+.resumen { margin-top: 22px; }
+.resumen-total { margin: 0 0 10px; color: var(--muted); font-size: 17px; }
+.resumen-total strong { margin-right: 4px; color: var(--text); font-size: 32px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.resumen-niveles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 14px 0 0; padding: 0; list-style: none; }
+.resumen-niveles li { display: grid; grid-template-areas: "punto cifra pct" ". texto texto"; grid-template-columns: 10px auto 1fr; align-items: baseline; column-gap: 8px; padding: 0 18px; border-left: 1px solid #c9ddcf; }
+.resumen-niveles li:first-child { padding-left: 0; border-left: 0; }
+.resumen-niveles li::before { content: ""; grid-area: punto; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--punto); }
+.resumen-niveles strong { grid-area: cifra; font-size: 26px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.resumen-niveles small { grid-area: pct; color: var(--text); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumen-niveles span { grid-area: texto; color: var(--muted); font-size: 15px; }
+.resumen-rojo { --punto: var(--riesgo-rojo); }
+.resumen-amarillo { --punto: var(--riesgo-amarillo); }
+.resumen-verde { --punto: var(--riesgo-verde); }
+.resumen-sin_datos { --punto: var(--riesgo-gris); }
+
+/* Cifras sueltas (ficha del estudiante, vista previa): fila separada por filetes, no tarjetas. */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); row-gap: 14px; margin: 22px 0 0; }
+.cifras > div { padding: 0 18px; border-left: 1px solid #c9ddcf; }
+.cifras > div:first-child { padding-left: 0; border-left: 0; }
+.cifras strong { display: block; color: var(--text); font-size: 28px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cifras span { color: var(--muted); font-size: 15px; }
+
+/* ---------- Contenido ---------- */
+main { flex: 1; margin-block: 28px 8px; }
+.card { margin: 0 0 20px; padding: 24px 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--sombra-tarjeta); }
+.card-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 16px; }
+.card-cabeza h2 { margin: 0; }
+.card-cabeza p { flex-basis: 100%; margin: 0; }
+.card-cabeza .button { margin: 0; }
+.prosa p { max-width: 75ch; }
+.nota { max-width: 80ch; margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+.nota-uso { max-width: 70ch; margin: 8px auto 28px; color: var(--muted); font-size: 14px; text-align: center; }
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 20px; }
+.card-ayuda { background: #fafcfa; }
+.card-ayuda h2 { font-size: 18px; }
+.compacto { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.compacto li + li { margin-top: 8px; }
+.inline { display: inline; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.actions button, .actions .button, .actions form { margin: 0; }
+.formulario-acciones { margin-top: 22px; }
+.estado-vacio { display: flex; flex-direction: column; align-items: center; padding: 40px 28px; text-align: center; }
+.estado-vacio p { max-width: 50ch; margin: 12px 0 8px; }
+.estado-icono { width: 40px; height: 40px; color: #a83434; stroke-width: 1.5; }
+
+/* ---------- Formularios ---------- */
+label { display: block; margin: 18px 0 6px; color: var(--text); font-size: 15px; font-weight: 600; }
+input, select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; transition: border-color .15s ease-out; }
+input:hover, select:hover { border-color: #7d9184; }
+input:focus, select:focus { outline: 2px solid var(--usb-green); outline-offset: 2px; }
+input::placeholder { color: #6b7d72; }
+select {
+  appearance: none;
+  padding-right: 40px;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566a5e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 9.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
+  cursor: pointer;
+}
+input[type=file] { padding: 6px; cursor: pointer; }
+input[type=file]::file-selector-button { min-height: 32px; margin-right: 12px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); color: var(--usb-green-dark); font: 600 14px var(--fuente); cursor: pointer; transition: background-color .15s ease-out; }
+input[type=file]:hover::file-selector-button { background: var(--usb-green-soft); }
+.ayuda { max-width: 75ch; margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 16px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 14px 0; }
+.filtros > div { flex: 1 1 200px; max-width: 280px; }
+.filtros > .filtro-ancho { flex-basis: 380px; max-width: 460px; }
+.filtros label { margin-top: 0; }
+.filtros button { margin: 0; }
+
+/* ---------- Botones ---------- */
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--usb-green);
+  color: #fff;
+  font: 600 15px/1.2 var(--fuente);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out;
+}
+button:hover, .button:hover { background: var(--usb-green-dark); }
+button:active, .button:active { translate: 0 1px; }
+button:disabled { opacity: .45; cursor: not-allowed; translate: none; }
+button:disabled:hover { background: var(--usb-green); }
+.secondary { border-color: var(--border-strong); background: var(--surface); color: var(--usb-green-dark); }
+.secondary:hover { border-color: #8fb59b; background: var(--usb-green-soft); }
+.danger { border-color: #e3b4b4; background: var(--surface); color: #a83434; }
+.danger:hover { border-color: #a83434; background: #fceeee; }
+.boton-fila { padding: 0 14px; font-size: 14px; }
+.boton-fila .icono { width: 16px; height: 16px; }
+.enlace-accion { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; }
+.enlace-accion:hover { text-decoration: underline; }
+.enlace-accion .icono { width: 16px; height: 16px; }
+
+/* ---------- Avisos ---------- */
+.notice { margin: 0 0 16px; padding: 14px 18px; border: 1px solid #9cc9aa; border-radius: 8px; background: #e5f3e9; color: var(--text); overflow-wrap: anywhere; }
+.notice p { margin: 6px 0 0; }
+.notice ol, .notice ul { margin: 8px 0 0; padding-left: 20px; }
+.notice-detalle { color: var(--muted); font-size: 14px; }
+.notice strong .icono { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.error { border-color: #e3b4b4; background: #fceeee; color: #7b2020; }
+.notice.aviso { border-color: #e6c46a; background: #fff8e6; color: #5c4300; }
+.notice.aviso ul { max-height: 260px; overflow: auto; }
+
+/* ---------- Tablas ---------- */
+.tablewrap { overflow: auto; scrollbar-width: thin; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
+thead th { border-bottom-color: #c4dccb; background: var(--usb-green-soft); color: var(--usb-green-dark); font-size: 14px; font-weight: 600; }
+thead th:first-child { border-top-left-radius: 8px; }
+thead th:last-child { border-top-right-radius: 8px; }
+tbody tr { transition: background-color .12s ease-out; }
+tbody tr:hover { background: #f6faf7; }
+tbody tr:last-child > * { border-bottom: 0; }
+.num { text-align: right; }
+td a, th[scope=row] a { font-weight: 600; text-decoration: none; }
+td a:hover, th[scope=row] a:hover { text-decoration: underline; }
+.mapa th[scope=row] { font-weight: 600; white-space: normal; }
+.mapa th[scope=row] small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; }
+.mapa .columna-barra { width: 34%; min-width: 200px; }
+td.nombre { min-width: 190px; white-space: normal; }
+td.motivos { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.motivo { display: block; }
+td.vacio { padding: 28px 14px; color: var(--muted); text-align: center; white-space: normal; }
+.fila-editando { background: #e8f4ec; }
+.card-editando { border-color: #8fb59b; }
+
+/* ---------- Niveles de riesgo ---------- */
+/* Etiqueta: tinte claro, tinta oscura y un punto con el color saturado del nivel. */
+.nivel { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.nivel::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--punto); }
+.nivel.nivel-rojo { --punto: var(--riesgo-rojo); background: #fbe4e1; color: #7b1c14; }
+.nivel.nivel-amarillo { --punto: #d9a514; background: #fdf1c9; color: #5c4300; }
+.nivel.nivel-verde { --punto: var(--riesgo-verde); background: #e1f3e6; color: #0b4d24; }
+.nivel.nivel-sin_datos { --punto: var(--riesgo-gris); background: #e9edea; color: #4d5a52; }
+/* Barra apilada: colores firmes (se leen en proyector) con la cifra en tinta oscura. Se revela de izquierda a derecha al cargar;
+   las barras de una tabla siguen a la del resumen, fila por fila. */
+.barra-niveles {
+  display: flex;
+  gap: 2px;
+  min-width: 180px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface);
+  animation: barra-revelar .9s var(--curva) both;
+  animation-delay: calc(min(var(--fila, 0), 12) * 30ms + 160ms);
+}
+.barra-niveles span { display: flex; align-items: center; justify-content: center; min-width: 24px; font-size: 12px; font-weight: 700; }
+.barra-niveles .nivel-rojo { background: #ec7d71; color: #3d0a05; }
+.barra-niveles .nivel-amarillo { background: var(--riesgo-amarillo); color: #3a2a00; }
+.barra-niveles .nivel-verde { background: #5fca7e; color: #08361a; }
+.barra-niveles .nivel-sin_datos { background: #dfe5e1; color: #46524a; }
+.barra-grande { height: 36px; border-radius: 8px; animation-delay: 60ms; }
+.barra-grande span { font-size: 15px; }
+@keyframes barra-revelar { from { clip-path: inset(0 100% 0 0 round 6px); } to { clip-path: inset(0 0 0 0 round 6px); } }
+
+/* ---------- Pantallas ---------- */
+/* Inicio: lista de lo que puede hacer cada rol. */
+.lanzador { margin: 0; padding: 0; list-style: none; }
+.lanzador li + li { border-top: 1px solid var(--border); }
+.lanzador a { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; align-items: center; gap: 16px; margin: 0 -10px; padding: 16px 10px; border-radius: 8px; color: var(--text); text-decoration: none; transition: background-color .15s ease-out; }
+.lanzador a:hover { background: #f6faf7; }
+.lanzador-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--usb-green-soft); color: var(--usb-green-dark); }
+.lanzador-icono .icono { width: 22px; height: 22px; }
+.lanzador-texto strong { display: block; color: var(--usb-green-dark); font-size: 18px; }
+.lanzador-texto span { display: block; max-width: 70ch; color: var(--muted); }
+.lanzador-ir { width: 20px; height: 20px; color: var(--muted); transition: translate .25s var(--curva), color .15s ease-out; }
+.lanzador a:hover .lanzador-ir { color: var(--usb-green-dark); translate: 3px 0; }
+
+/* Administración: tablas por grupo. */
+.grupo-tablas { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 12px 32px; padding: 22px 0; border-top: 1px solid var(--border); }
+.grupo-tablas:first-child { padding-top: 0; border-top: 0; }
+.grupo-tablas:last-child { padding-bottom: 0; }
+.grupo-tablas h2 { margin: 0 0 4px; font-size: 18px; }
+.grupo-tablas p { margin: 0; font-size: 15px; }
+.tablas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tablas-lista a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-weight: 600; text-decoration: none; transition: border-color .15s ease-out, background-color .15s ease-out; }
+.tablas-lista a > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tablas-lista .icono { width: 18px; height: 18px; color: var(--usb-green); }
+.tablas-lista .tablas-ir { width: 16px; height: 16px; color: var(--muted); }
+.tablas-lista a:hover { border-color: #8fb59b; background: var(--usb-green-soft); }
+
+/* Importación de reportes: zona de arrastre y vista previa. */
+.zona-arrastre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 170px; margin: 0; padding: 24px; border: 2px dashed #8fb59b; border-radius: 12px; background: var(--usb-green-soft); color: var(--usb-green-dark); font-weight: 400; text-align: center; cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; }
+.zona-icono { width: 36px; height: 36px; margin-bottom: 6px; color: var(--usb-green); stroke-width: 1.5; transition: translate .3s var(--curva); }
+.zona-arrastre strong { font-size: 18px; }
+.zona-arrastre span { color: var(--muted); }
+/* El input cubre la zona: así también acepta archivos soltados aunque no cargue el JavaScript. */
+.zona-arrastre input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.zona-arrastre.arrastrando, .zona-arrastre:hover { border-color: var(--usb-green); background: var(--verde-hover); }
+.zona-arrastre.arrastrando .zona-icono, .zona-arrastre:hover .zona-icono { translate: 0 -3px; }
+.zona-arrastre.con-archivos { border-style: solid; }
+.zona-arrastre:focus-within { outline: 2px solid var(--usb-green); outline-offset: 3px; }
+.lista-archivos { margin: 10px 0 0; padding: 0; list-style: none; }
+.lista-archivos li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.lista-archivos li.rechazado { border-color: #e3b4b4; background: #fceeee; color: #7b2020; }
+.lista-archivos .quitar { min-height: 36px; margin: 0; padding: 0 12px; border-color: #e3b4b4; background: none; color: #a83434; font-size: 14px; }
+.lista-archivos .quitar:hover { background: #fceeee; }
+.contexto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0; }
+.contexto dt { color: var(--muted); font-size: 13px; font-weight: 600; }
+.contexto dd { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.contexto dd .icono { width: 16px; height: 16px; color: #a83434; }
+.contexto + .notice { margin-top: 20px; }
+.etiqueta { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #eef1ef; color: var(--muted); font-size: 13px; font-weight: 600; }
+.etiqueta-nuevo { background: #dcefe2; color: var(--usb-green-dark); }
+.etiqueta-vinculado { background: #e3eefc; color: #1f4f8a; }
+.etiqueta-nuevo_sin_correo { background: #fff3d6; color: #6b4e00; }
+
+/* Ficha del estudiante: explicación del puntaje por asignatura. */
+.explicacion { padding: 18px 0; border-top: 1px solid var(--border); }
+.explicacion:first-child { padding-top: 0; border-top: 0; }
+.explicacion:last-child { padding-bottom: 0; }
+.explicacion h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 8px; font-size: 17px; }
+.explicacion-puntos { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.explicacion ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.explicacion li b { font-weight: 700; white-space: nowrap; }
+.explicacion li.sin-puntos { color: var(--muted); }
+
+.pie { padding: 22px 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; text-align: center; text-wrap: balance; }
+.pie span { margin: 0 8px; color: var(--usb-green); }
+
+/* ---------- Movimiento ----------
+   Un solo momento al navegar: la cabecera queda quieta, el indicador del menú se desliza a la pestaña nueva
+   y la página entra subiendo 10 px. Navegadores sin transiciones entre documentos simplemente cambian de página. */
+@view-transition { navigation: auto; }
+::view-transition-old(cabecera) { display: none; }
+::view-transition-new(cabecera) { animation: none; }
+::view-transition-group(menu-indicador) { animation-duration: .45s; animation-timing-function: var(--curva); }
+::view-transition-old(root) { animation: vt-salir .14s ease-out both; }
+::view-transition-new(root) { animation: vt-entrar .4s var(--curva) both; }
+@keyframes vt-salir { to { opacity: 0; } }
+@keyframes vt-entrar { from { opacity: 0; translate: 0 10px; } }
+
+/* ---------- Responsive de la aplicación ---------- */
+/* La firma completa manda: al angostarse la pantalla, primero se compacta la cuenta.
+   Sin espacio para el texto del botón queda el icono; el texto se conserva para lectores de pantalla. */
+@media (max-width: 900px) {
+  .boton-salir { width: 44px; padding: 0; }
+  .boton-salir span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dos-columnas { grid-template-columns: 1fr; gap: 0; }
+}
+@media (max-width: 800px) {
+  .cuenta-datos { display: none; }
+}
+@media (max-width: 760px) {
+  .grupo-tablas { grid-template-columns: 1fr; }
+}
 @media (max-width: 700px) {
-  .site-header { flex-direction: column; align-items: flex-start; padding: 14px 18px; gap: 16px; }
-  nav { gap: 12px; }
-  .brand-logo { width: 80px; height: 55px; }
-  .brand-text span { font-size: 11px; }
-  .header-caption { display: none; }
-  main { padding: 0 16px; margin: 20px auto; }
+  .cabecera-firma, .menu { padding-inline: 16px; }
+  .cabecera-firma { gap: 16px; }
+  .cuenta-datos { max-width: 150px; }
+  /* El menú se desliza de lado sin barra visible; el borde derecho se desvanece para avisar que sigue. */
+  .menu ul { margin: 0 -14px; padding-right: 40px; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+  .menu ul::-webkit-scrollbar { display: none; }
+  .menu a { padding: 0 14px; }
+  .menu-indicador { right: 14px; left: 14px; }
+  .columna, main { padding-inline: 16px; }
+  main { margin-block: 20px 4px; }
+  .banda > .columna { padding-block: 18px 22px; }
+  .banda h1 { font-size: 26px; }
+  .banda-contexto { font-size: 16px; }
+  .banda-acciones, .banda-acciones > form, .banda .filtros { width: 100%; }
+  .banda-acciones > .button, .banda-acciones > form > button { flex: 1 1 auto; }
+  .filtros > div, .filtros > .filtro-ancho { flex-basis: 100%; max-width: none; }
+  .filtros button { flex: 1 1 auto; }
+  .resumen-total strong { font-size: 28px; }
+  .resumen-niveles, .cifras { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+  .resumen-niveles li, .cifras > div { padding: 0; border-left: 0; }
   .card { padding: 20px; }
-  .login-card { padding: 28px 22px; margin: 12px auto; }
-  h1 { font-size: 24px; }
+  /* En celular, cada fila conserva lo que decide la revisión (quién, puntaje, nivel o barra); el detalle numérico queda para pantallas anchas. */
+  .sec { display: none; }
+  .mapa .columna-barra { width: auto; min-width: 150px; }
+  td.nombre { min-width: 140px; }
+  /* Tablas de casos: cada fila se apila (código y nivel arriba; nombre y puntaje debajo). */
+  .tabla-casos thead { display: none; }
+  .tabla-casos, .tabla-casos tbody { display: block; }
+  .tabla-casos tr { display: grid; grid-template-areas: "codigo nivel" "nombre puntaje"; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+  .tabla-casos tbody tr:last-child { border-bottom: 0; }
+  .tabla-casos td { padding: 0; border: 0; text-align: left; white-space: normal; }
+  .tabla-casos .c-codigo { grid-area: codigo; }
+  .tabla-casos .nombre { grid-area: nombre; min-width: 0; }
+  .tabla-casos .c-puntaje { grid-area: puntaje; color: var(--muted); text-align: right; white-space: nowrap; }
+  .tabla-casos .c-puntaje::before { content: "Puntaje "; font-size: 13px; }
+  .tabla-casos .c-nivel { grid-area: nivel; justify-self: end; }
+  .tabla-casos td.vacio { grid-column: 1 / -1; }
+  /* Donde la tabla explica el puntaje, los motivos van en una tercera línea apagada. */
+  .tabla-casos tr:has(.motivos) { grid-template-areas: "codigo nivel" "nombre puntaje" "motivos motivos"; }
+  .tabla-casos .motivos { grid-area: motivos; }
+  .tabla-casos .motivo { display: inline; }
+  .tabla-casos .motivo + .motivo::before { content: " · "; }
+  .lanzador a { grid-template-columns: 40px minmax(0, 1fr) 18px; gap: 12px; }
+  .lanzador-icono { width: 40px; height: 40px; }
+}
+
+/* ---------- Inicio de sesión ----------
+   Tarjeta de portal institucional en tres bandas (cabecera verde con logo y nombre de la universidad,
+   cuerpo blanco con el formulario, pie negro de contacto), como el portal de estudiantes de la sede Cúcuta. */
+/* Fondo y tarjeta en blanco puro; la tarjeta se separa del fondo con un filete gris fino y su sombra. */
+body.acceso-fondo { background: #fff; }
+.acceso-pagina { display: flex; max-width: none; margin: 0; padding: 40px 16px; }
+.acceso {
+  width: 100%;
+  max-width: 480px;  /* Mismo ancho que la tarjeta del portal estudiantil (cucuta.unisimon.edu.co/estudiante). */
+  margin: auto;
+  overflow: hidden;
+  border: 1px solid #d9dedb;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgb(16 36 24 / .08), 0 24px 48px -20px rgb(16 36 24 / .38);
+  animation: acceso-entrada .7s var(--curva) both;
+}
+@keyframes acceso-entrada { from { transform: translateY(16px); } }
+
+.acceso-cabecera { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 168px; padding: 32px 24px; background: #0a5a2b; color: #fff; }
+.acceso-institucion { display: flex; align-items: center; gap: 12px; }
+/* En pantallas anchas la cabecera es el banner del usuario (cabecera-acceso.webp, 960x334);
+   la firma en HTML queda solo para celular. */
+.acceso-banner { display: block; width: 100%; height: auto; background: #0a5a2b; }
+.acceso-cabecera { display: none; }
+/* logo-universidad-blanco.png sale de logo-universidad.png: la tinta verde pasa a blanco y el fondo a transparente. */
+.acceso-logo { display: block; flex: none; width: 78px; height: auto; }
+.acceso-universidad { display: flex; flex-direction: column; margin: 0; font-family: "Cinzel", "Times New Roman", serif; font-weight: 600; line-height: 1; text-transform: uppercase; }
+.acceso-universidad-linea1 { margin-right: -.26em; font-size: 17px; letter-spacing: .26em; }
+.acceso-universidad-linea2 { margin-top: 4px; font-size: 21px; letter-spacing: .03em; }
+/* Nombre del proyecto, a la manera de «AULA / EXTENDIDA»: línea fina, línea fuerte y franja de color.
+   La franja usa los tres niveles de riesgo (verde, amarillo, rojo) que la aplicación calcula. */
+.acceso-separador { flex: none; align-self: stretch; width: 1px; margin: 4px 0; background: rgb(255 255 255 / .5); }
+.acceso-proyecto { display: inline-flex; flex-direction: column; margin: 0; font-family: var(--fuente); line-height: 1.05; text-transform: uppercase; white-space: nowrap; }
+.acceso-proyecto-linea1 { font-size: 20px; font-weight: 400; letter-spacing: .03em; }
+.acceso-proyecto-linea2 { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+.acceso-proyecto-franja { display: flex; height: 4px; margin-top: 7px; overflow: hidden; border-radius: 1px; }
+.acceso-proyecto-franja span { flex: 1; }
+.acceso-proyecto-franja span:nth-child(1) { background: var(--riesgo-verde); }
+.acceso-proyecto-franja span:nth-child(2) { background: var(--riesgo-amarillo); }
+.acceso-proyecto-franja span:nth-child(3) { background: var(--riesgo-rojo); }
+/* La sede va en dos líneas para no ensanchar la firma de la universidad. */
+.acceso-universidad-sede { margin-top: 8px; padding-top: 5px; border-top: 1px solid rgb(255 255 255 / .45); color: #d6eadc; font-family: var(--fuente); font-size: 12px; font-weight: 600; letter-spacing: .1em; line-height: 1.35; }
+.acceso-universidad-sede > span { display: block; }
+
+.acceso-cuerpo { padding: 30px 36px 28px; }
+.acceso-cuerpo h1 { margin: 0 0 22px; color: #4f6b33; font-size: 22px; font-weight: 400; letter-spacing: 0; text-align: center; }
+.acceso-cuerpo .notice { margin: -6px 0 20px; font-size: 15px; line-height: 1.45; }
+
+.acceso-formulario { display: grid; gap: 18px; }
+.campo label { margin: 0 0 7px; font-weight: 700; }
+.campo-control { position: relative; }
+.campo-control input {
+  min-height: 44px;
+  padding-right: 48px;
+  border-color: #7d9184;
+  border-radius: 4px;
+  caret-color: var(--text);
+  transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.campo-control input:hover { border-color: #536a5c; }
+/* Foco y autocompletado iguales a los del Portal Estudiantil: borde azul claro con halo
+   y fondo azul de autocompletado. El contorno transparente reaparece en modo de alto contraste. */
+.campo-control input:focus { border-color: #80bdff; outline: 2px solid transparent; box-shadow: 0 0 0 .2rem rgb(0 123 255 / .25); }
+.campo-control input:-webkit-autofill { box-shadow: 0 0 0 40px #e8f0fe inset; -webkit-text-fill-color: var(--text); }
+.campo-control input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #e8f0fe inset, 0 0 0 .2rem rgb(0 123 255 / .25); }
+.campo-icono, .campo-boton svg, .acceso-enviar svg, .acceso-contacto svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.campo-icono, .campo-boton svg { width: 20px; height: 20px; }
+.campo-icono { position: absolute; top: 50%; right: 14px; color: var(--muted); pointer-events: none; transition: color .15s ease-out; translate: 0 -50%; }
+.campo-icono[hidden] { display: none; }
+.campo-control:focus-within .campo-icono { color: var(--text); }
+.campo-boton {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  translate: 0 -50%;
+}
+.campo-boton:active { translate: 0 -50%; }
+.campo-boton[hidden] { display: none; }
+.campo-boton:hover { background: var(--usb-green-soft); color: var(--usb-green-dark); }
+.campo-boton:focus-visible { outline-offset: 0; }
+.campo-boton .icono-ocultar, .campo-boton[aria-pressed="true"] .icono-mostrar { display: none; }
+.campo-boton[aria-pressed="true"] .icono-ocultar { display: block; }
+.campo-boton[aria-pressed="true"] { color: var(--usb-green-dark); }
+.campo-aviso { margin: 8px 0 0; color: #6b4e00; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.campo-aviso:empty { display: none; }
+
+.acceso-enviar { width: 100%; margin-top: 6px; border-radius: 4px; font-size: 16px; }
+.acceso-enviar svg { width: 18px; height: 18px; stroke-width: 2; }
+.acceso-enviar[aria-busy="true"] { background: var(--usb-green-dark); cursor: progress; }
+.acceso-ayuda { margin: 20px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+.acceso-pie { padding: 22px 20px 16px; border-top: 0; background: #0b0c0c; color: #dfe4e1; font-size: 13px; line-height: 1.5; text-align: left; }
+.acceso-pie-columnas { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; }
+.acceso-pie h2 { margin: 0 0 12px; padding-bottom: 7px; border-bottom: 1px solid #3b403d; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.acceso-pie span { margin: 0; color: inherit; }
+.acceso-pie nav { display: block; font-size: inherit; }
+.acceso-pie nav a { font-weight: 400; }
+.acceso-pie ul { margin: 0; padding: 0; list-style: none; }
+.acceso-contacto + .acceso-contacto { margin-top: 12px; }
+.acceso-contacto li { display: flex; align-items: flex-start; gap: 8px; }
+.acceso-contacto li + li { margin-top: 2px; }
+.acceso-contacto svg { flex: none; width: 14px; height: 14px; margin-top: 3px; color: #aeb6b1; }
+.acceso-contacto span { min-width: 0; overflow-wrap: anywhere; }
+.acceso-portales li + li { margin-top: 3px; }
+/* Los enlaces llevan subrayado en reposo; un portal sin enlace se ve apagado y sin subrayado. */
+.acceso-pie a { color: inherit; text-decoration: underline; text-decoration-color: rgb(223 228 225 / .45); text-underline-offset: 3px; }
+.acceso-pie a:hover { color: #fff; text-decoration-color: currentColor; }
+.acceso-portal-inactivo { color: #9aa29e; cursor: default; }
+.acceso-pie a:focus-visible { outline-color: #8fd4a6; outline-offset: 2px; }
+.acceso-derechos { margin: 22px 0 0; color: #b4bbb7; font-size: 13px; line-height: 1.5; text-align: center; text-wrap: balance; }
+
+/* Sin espacio para una sola fila (la tarjeta baja de 480 px): universidad arriba,
+   filete horizontal y el proyecto debajo. */
+@media (max-width: 520px) {
+  .acceso-pagina { padding: 16px; }
+  .acceso-banner { display: none; }
+  .acceso-cabecera { display: flex; flex-direction: column; gap: 14px; padding: 26px 18px 24px; }
+  .acceso-separador { align-self: center; width: 64%; height: 1px; margin: 0; }
+  .acceso-proyecto { align-items: center; }
+  .acceso-proyecto-franja { align-self: stretch; }
+  .acceso-logo { width: 80px; }
+  .acceso-universidad-linea1 { font-size: 16px; }
+  .acceso-universidad-linea2 { font-size: 20px; }
+  .acceso-cuerpo { padding: 24px 22px 24px; }
+  .acceso-pie-columnas { grid-template-columns: 1fr; gap: 20px; }
+}
+/* Sin espacio para la firma completa: queda el logo con el nombre del proyecto, y la cuenta vuelve a mostrar nombre y rol. */
+@media (max-width: 640px) {
+  :root { --cabecera-alto: 106px; }
+  .cabecera-firma { min-height: 62px; }
+  .firma-universidad { display: none; }
+  .firma-separador { margin-right: 14px; margin-left: 14px; }
+  .firma-logo { height: 46px; }
+  .firma-proyecto { font-size: 16px; }
+  .cuenta-datos { display: flex; }
+}
+@media (max-width: 440px) {
+  .cuenta-datos { display: none; }
+  .firma-proyecto { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .acceso, .barra-niveles { animation: none; }
+  .menu a, .boton-salir, button, .button, .lanzador a, .lanzador-ir, .tablas-lista a, tbody tr, .zona-arrastre, .zona-icono,
+  input, select, .campo-icono { transition: none; }
+  .lanzador a:hover .lanzador-ir, .zona-arrastre:hover .zona-icono, .zona-arrastre.arrastrando .zona-icono { translate: none; }
 }

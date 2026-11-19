@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('riesgo.programa', **ctx.filtros), 'Mapa de riesgo'), (None, 'Cola de priorización')]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Cola de priorización</h1>
+    {{ r.contexto(ctx) }}
+  </div>
+  <div class="banda-acciones">{{ r.filtros(ctx) }}</div>
+</div>
+<p class="banda-nota">Estudiantes ordenados de mayor a menor puntaje global. Empieza la revisión por los primeros.</p>
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <div class="tablewrap">
+    <table class="tabla-casos">
+      <thead><tr><th scope="col" class="num sec">#</th><th scope="col">Código</th><th scope="col">Estudiante</th>
+        <th scope="col" class="num">Puntaje global</th><th scope="col">Nivel</th><th scope="col" class="num sec">En rojo</th>
+        <th scope="col" class="num sec">En amarillo</th><th scope="col" class="num sec">Asignaturas</th><th scope="col" class="num sec">Promedio</th>
+        <th scope="col" class="num sec">Inasistencia</th></tr></thead>
+      <tbody>
+        {% for e in estudiantes %}
+        <tr>
+          <td class="num muted sec">{{ loop.index }}</td>
+          <td class="c-codigo"><a href="{{ url_for('riesgo.estudiante', codigo=e.cod_estudiante, **ctx.filtros) }}">{{ e.cod_estudiante }}</a></td>
+          <td class="nombre">{{ e.estudiante }}</td>
+          <td class="num c-puntaje"><strong>{{ '—' if e.sin_datos else e.puntaje }}</strong></td>
+          <td class="c-nivel">{{ r.nivel(e.color, e.nivel) }}</td>
+          <td class="num sec">{{ e.rojas }}</td><td class="num sec">{{ e.amarillas }}</td><td class="num sec">{{ e.asignaturas }}</td>
+          <td class="num sec">{{ r.valor(e.promedio) }}</td><td class="num sec">{{ r.valor(e.inasistencia, ' %') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="vacio">No hay estudiantes con matrículas en este programa y periodo.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

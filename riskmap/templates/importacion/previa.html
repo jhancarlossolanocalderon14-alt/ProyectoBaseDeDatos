@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% set ETIQUETAS = {"nuevo": "Nuevo", "nuevo_sin_correo": "Nuevo (sin correo)", "vinculado": "Se vincula", "en_grupo": "Ya en el grupo"} %}
+{% set r = resultado.resumen %}
+{% block banda %}
+{{ ui.migas([(url_for('importacion.formulario'), 'Importar reportes'), (None, 'Vista previa')]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Vista previa de la importación</h1>
+    <p class="banda-contexto"><strong>Todavía no se ha guardado nada.</strong> Revisa los datos y confirma.</p>
+  </div>
+  <div class="banda-acciones">
+    <form method="post" action="{{ url_for('importacion.confirmar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" {% if not resultado.hay_cambios %}disabled{% endif %}>{{ ui.icono('guardar') }}Guardar en la base de datos</button>
+    </form>
+    <a class="button secondary" href="{{ url_for('importacion.descargar_excel') }}">{{ ui.icono('excel') }}Descargar Excel</a>
+    <form method="post" action="{{ url_for('importacion.cancelar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary">{{ ui.icono('cerrar') }}Cancelar</button>
+    </form>
+  </div>
+</div>
+<div class="cifras">
+  <div><strong>{{ resultado.estudiantes | length }}</strong><span>estudiantes en los reportes</span></div>
+  <div><strong>{{ r.estudiantes.nuevos }}</strong><span>nuevos</span></div>
+  <div><strong>{{ r.estudiantes.vinculados }}</strong><span>se vinculan al grupo</span></div>
+  <div><strong>{{ r.estudiantes.ya_en_grupo }}</strong><span>ya estaban en el grupo</span></div>
+  {% if resultado.archivos.calificaciones %}<div><strong>{{ r.calificaciones.notas }}</strong><span>notas a guardar</span></div>{% endif %}
+  {% if resultado.archivos.inasistencia %}<div><strong>{{ r.inasistencia.estudiantes }}</strong><span>con inasistencia a guardar ({{ r.inasistencia.semanas }} semanas)</span></div>{% endif %}
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <dl class="contexto">
+    <div><dt>Grupo</dt><dd>{{ resultado.grupo.cod_grupo }} · {{ resultado.grupo.nombre }}</dd></div>
+    <div><dt>Asignatura</dt><dd>{{ resultado.grupo.asignatura }} (semestre {{ resultado.grupo.semestre }})</dd></div>
+    <div><dt>Periodo</dt><dd>{{ resultado.grupo.periodo }}</dd></div>
+    <div><dt>Programa de los nuevos</dt><dd>{{ resultado.programa }}</dd></div>
+    {% if resultado.archivos.calificaciones %}<div><dt>Reporte de notas</dt><dd>{{ ui.icono('pdf') }}{{ resultado.archivos.calificaciones }}</dd></div>{% endif %}
+    {% if resultado.archivos.inasistencia %}<div><dt>Reporte de inasistencia</dt><dd>{{ ui.icono('pdf') }}{{ resultado.archivos.inasistencia }} ({{ resultado.semanas }} semanas)</dd></div>{% endif %}
+  </dl>
+
+  {% if resultado.avisos %}
+  <div class="notice aviso" role="status">
+    <strong>{{ ui.icono('alerta') }}{{ resultado.avisos | length }} aviso{{ 's' if resultado.avisos | length != 1 }}</strong>
+    <ul>{% for aviso in resultado.avisos %}<li>{{ aviso }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if not resultado.hay_cambios %}
+    <p class="notice error">Con estos reportes no hay nada que guardar. Revisa los avisos.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-cabeza"><h2>Estudiantes</h2></div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Código</th><th scope="col">Estudiante</th><th scope="col">Estado</th>
+          {% if resultado.archivos.calificaciones %}<th scope="col" class="num">P1</th><th scope="col" class="num">P2</th><th scope="col" class="num">Exa</th>{% endif %}
+          {% if resultado.archivos.inasistencia %}<th scope="col" class="num">Faltas (total)</th><th scope="col" class="num">% inasistencia</th><th scope="col" class="num">Semanas a guardar</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in resultado.estudiantes %}
+        <tr>
+          <td>{{ e.codigo }}</td>
+          <td>{{ e.nombre }}</td>
+          <td><span class="etiqueta etiqueta-{{ e.estado or 'ninguno' }}">{{ ETIQUETAS.get(e.estado, '—') }}</span></td>
+          {% if resultado.archivos.calificaciones %}
+            {% for corte in ('P1', 'P2', 'Exa') %}<td class="num">{{ e.notas.get(corte, '—') }}</td>{% endfor %}
+          {% endif %}
+          {% if resultado.archivos.inasistencia %}
+            <td class="num">{{ e.total_faltas if e.total_faltas is not none else '—' }}</td>
+            <td class="num">{{ ('%g %%' | format(e.porcentaje)) if e.porcentaje is not none else '—' }}</td>
+            <td class="num">{{ e.semanas_guardadas if e.semanas_guardadas is not none else '—' }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota">«—» en una nota significa que no se guarda: viene vacía o es un corte aún sin calificar.
+    De la inasistencia se guarda una fila por semana y el % del reporte en la matrícula del estudiante.</p>
+</section>
+{% endblock %}

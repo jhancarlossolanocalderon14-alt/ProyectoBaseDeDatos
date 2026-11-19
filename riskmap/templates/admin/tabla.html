@@ -1,13 +1,19 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('admin.admin_inicio'), 'Administración'), (None, tabla)]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Administrar: {{ tabla }}</h1>
+    <p class="banda-contexto">{{ solo_lectura or 'Los campos de clave primaria automática se generan al guardar.' }}</p>
+  </div>
+</div>
+{% endblock %}
+
 {% block contenido %}
-<a class="back-link" href="{{ url_for('admin.admin_inicio') }}">← Volver a las tablas</a>
-<section class="card">
-  <h1>Administrar: {{ tabla }}</h1>
-  {% if tabla in ('grupo', 'grupo_estudiante', 'estudiante') %}
-    <a class="button" href="{{ url_for('admin.cargar_estudiantes_grupo') }}">Cargar estudiantes a un grupo</a>
-  {% endif %}
-  <p class="muted">Los campos de clave primaria automática se generan al guardar.</p>
-  <h2>{{ 'Editar registro' if registro else 'Crear registro' }}</h2>
+{% if not solo_lectura %}
+<section class="card{{ ' card-editando' if registro }}">
+  <div class="card-cabeza"><h2>{{ 'Editar registro' if registro else 'Crear registro' }}</h2></div>
   <form method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="accion" value="{{ 'actualizar' if registro else 'crear' }}">
@@ -38,12 +44,15 @@
         {% endif %}
       {% endfor %}
     </div>
-    <button type="submit">{{ 'Guardar cambios' if registro else 'Crear registro' }}</button>
-    {% if registro %}<a class="button secondary" href="{{ url_for('admin.admin_tabla', tabla=tabla) }}">Cancelar</a>{% endif %}
+    <div class="actions formulario-acciones">
+      <button type="submit">{{ ui.icono('guardar' if registro else 'mas') }}{{ 'Guardar cambios' if registro else 'Crear registro' }}</button>
+      {% if registro %}<a class="button secondary" href="{{ url_for('admin.admin_tabla', tabla=tabla) }}">{{ ui.icono('cerrar') }}Cancelar</a>{% endif %}
+    </div>
   </form>
 </section>
+{% endif %}
 <section class="card">
-  <h2>Registros</h2>
+  <div class="card-cabeza"><h2>Registros</h2><p class="muted">{{ filas | length }} en total</p></div>
   <div class="tablewrap">
     <table>
       <thead>
@@ -54,24 +63,24 @@
       </thead>
       <tbody>
         {% for fila in filas %}
-        <tr>
+        <tr{% if registro and fila[pk]|string == registro[pk]|string %} class="fila-editando"{% endif %}>
           {% for c in campos %}
-            {% if c.name != 'password_hash' %}<td>{{ '••••••' if c.name == 'clave' else fila[c.name] }}</td>{% endif %}
+            {% if c.name != 'password_hash' %}<td>{% if c.name == 'clave' %}••••••{% elif c.etiquetas and fila[c.name] in c.etiquetas %}{{ c.etiquetas[fila[c.name]] }} <small class="muted">(id {{ fila[c.name] }})</small>{% else %}{{ fila[c.name] }}{% endif %}</td>{% endif %}
           {% endfor %}
           <td>
             <div class="actions">
-              <a class="button secondary" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">Editar</a>
+              {% if not solo_lectura %}<a class="button secondary boton-fila" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">{{ ui.icono('editar') }}Editar</a>{% endif %}
               <form class="inline" method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}" onsubmit="return confirm('¿Eliminar este registro?')">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="accion" value="eliminar">
                 <input type="hidden" name="pk_value" value="{{ fila[pk] }}">
-                <button class="danger">Eliminar</button>
+                <button class="danger boton-fila">{{ ui.icono('eliminar') }}Eliminar</button>
               </form>
             </div>
           </td>
         </tr>
         {% else %}
-          <tr><td colspan="{{ campos|length + 1 }}">No hay registros.</td></tr>
+          <tr><td colspan="{{ campos|length + 1 }}" class="vacio">No hay registros.</td></tr>
         {% endfor %}
       </tbody>
     </table>

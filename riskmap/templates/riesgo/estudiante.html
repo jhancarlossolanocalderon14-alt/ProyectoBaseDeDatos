@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('riesgo.programa', **ctx.filtros), 'Mapa de riesgo'),
+             (url_for('riesgo.priorizacion', **ctx.filtros), 'Cola de priorización'),
+             (None, 'Código ' ~ estudiante.cod_estudiante)]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>{{ estudiante.estudiante }}</h1>
+    <p class="banda-contexto">Código {{ estudiante.cod_estudiante }} · Programa {{ ctx.programa.nombre }} · periodo {{ ctx.periodo.nombre }}</p>
+  </div>
+  <p class="banda-nivel">Nivel global {{ r.nivel(estudiante.color, estudiante.nivel) }}</p>
+</div>
+<div class="cifras">
+  <div><strong>{{ '—' if estudiante.sin_datos else estudiante.puntaje }}</strong><span>puntaje global</span></div>
+  <div><strong>{{ r.valor(estudiante.promedio) }}</strong><span>promedio disponible</span></div>
+  <div><strong>{{ r.valor(estudiante.inasistencia, ' %') }}</strong><span>inasistencia promedio</span></div>
+  <div><strong>{{ estudiante.asignaturas }}</strong><span>asignaturas en el periodo</span></div>
+</div>
+{% if not estudiante.sin_datos %}
+<p class="banda-nota">Cómo se calcula: promedio de los puntajes de sus asignaturas ({{ estudiante.base }})
+  + {{ puntos_roja }} por cada asignatura en rojo ({{ estudiante.rojas }})
+  + {{ puntos_amarilla }} por cada una en amarillo ({{ estudiante.amarillas }}), con tope de 100.</p>
+{% endif %}
+{% endblock %}
+
+{% block contenido %}
+<section class="card">
+  <div class="card-cabeza"><h2>Situación por asignatura</h2></div>
+  <div class="tablewrap">
+    <table class="tabla-casos">
+      <thead><tr><th scope="col">Asignatura</th><th scope="col" class="num sec">Semestre</th><th scope="col" class="sec">Grupo</th>
+        <th scope="col" class="num sec">P1</th><th scope="col" class="num sec">P2</th><th scope="col" class="num sec">Exa</th><th scope="col" class="num sec">Promedio</th>
+        <th scope="col" class="num sec">Faltas</th><th scope="col" class="num sec">% inasistencia</th><th scope="col" class="num">Puntaje</th><th scope="col">Nivel</th></tr></thead>
+      <tbody>
+        {% for m in estudiante.matriculas %}
+        <tr>
+          <td class="c-codigo"><a href="{{ url_for('riesgo.asignatura', id_asignatura=m.id_asignatura, **ctx.filtros) }}">{{ m.asignatura }}</a></td>
+          <td class="num sec">{{ m.semestre }}</td><td class="sec">{{ m.cod_grupo }}</td>
+          <td class="num sec">{{ r.valor(m.corte_1) }}</td><td class="num sec">{{ r.valor(m.corte_2) }}</td><td class="num sec">{{ r.valor(m.corte_3) }}</td>
+          <td class="num sec">{{ r.valor(m.promedio_disponible) }}</td>
+          <td class="num sec">{{ m.total_faltas if m.semanas_registradas else '—' }}</td>
+          <td class="num sec">{{ r.valor(m.porcentaje_inasistencia, ' %') }}</td>
+          <td class="num c-puntaje"><strong>{{ '—' if m.sin_datos else m.puntaje }}</strong></td>
+          <td class="c-nivel">{{ r.nivel(m.color, m.nivel) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-cabeza"><h2>Explicación del puntaje</h2></div>
+  <div class="explicaciones">
+  {% for m in estudiante.matriculas %}
+    <article class="explicacion">
+      <h3>{{ m.asignatura }}<span class="explicacion-puntos">{{ 'sin datos' if m.sin_datos else m.puntaje ~ ' puntos' }}</span>{{ r.nivel(m.color, m.nivel) }}</h3>
+      {% if m.detalle %}
+      <ul>
+        {% for parte in m.detalle %}
+          <li{% if not parte.puntos %} class="sin-puntos"{% endif %}><strong>{{ parte.indicador }}</strong> ({{ parte.valor }}): {{ parte.descripcion }} <b>→ {{ parte.puntos }} puntos</b></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">Todavía no se han importado notas ni inasistencia de esta asignatura.</p>{% endif %}
+    </article>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

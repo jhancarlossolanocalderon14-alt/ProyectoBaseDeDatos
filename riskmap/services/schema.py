@@ -5,6 +5,11 @@ from ..config import BASE_DATOS
 from ..constants import TABLAS, ETIQUETAS_ROL
 
 
+# Cómo se muestra una fila referenciada en las listas desplegables, cuando «nombre» no basta
+# (dos docentes pueden llamarse igual; el correo los distingue).
+ETIQUETAS_FK = {"docente": "CONCAT(nombre, ' · ', correo)"}
+
+
 def obtener_campos(tabla, conexion):
     cursor = conexion.cursor(dictionary=True)
     cursor.execute(f"SHOW COLUMNS FROM `{tabla}`")
@@ -22,11 +27,13 @@ def obtener_campos(tabla, conexion):
         nombres = [x["Field"] for x in cursor.fetchall()]
         if label_col not in nombres:
             label_col = ref_col
-        cursor.execute(f"SELECT `{ref_col}`, `{label_col}` FROM `{ref_tabla}` ORDER BY `{label_col}`")
+        expresion = ETIQUETAS_FK.get(ref_tabla, f"`{label_col}`")
+        cursor.execute(f"SELECT `{ref_col}` AS valor, {expresion} AS etiqueta FROM `{ref_tabla}` ORDER BY etiqueta")
         opciones = cursor.fetchall()
         for campo in campos:
             if campo["Field"] == fk["COLUMN_NAME"]:
-                campo["options"] = [(o[ref_col], o[label_col]) for o in opciones]
+                campo["options"] = [(o["valor"], o["etiqueta"]) for o in opciones]
+                campo["es_fk"] = True
     cursor.close()
 
     resultado = []
@@ -45,6 +52,8 @@ def obtener_campos(tabla, conexion):
             "required": campo["Null"] == "NO" and not es_auto,
             "input_type": "number" if re.match(r"(tinyint|smallint|mediumint|int|bigint|decimal|float|double)", tipo) else None,
             "options": campo.get("options"),
+            # Para mostrar «Nombre» en vez del número en las listas de registros.
+            "etiquetas": dict(campo["options"]) if campo.get("es_fk") else None,
         }
         enum = re.fullmatch(r"enum\((.*)\)", tipo, re.I)
         if enum:
@@ -52,7 +61,8 @@ def obtener_campos(tabla, conexion):
         resultado.append(entrada)
     if tabla == "usuario":
         # Sustituye el campo oculto del hash por un campo de contraseña.
-        resultado.append({"name": "clave", "auto": False, "required": False, "input_type": "password", "options": None})
+        resultado.append({"name": "clave", "auto": False, "required": False, "input_type": "password", "options": None,
+                          "etiquetas": None})
     return resultado, pk
 
 

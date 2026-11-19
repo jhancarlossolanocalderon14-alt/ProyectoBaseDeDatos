@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from riskmap.extraccion import pdf_calificaciones, pdf_inasistencia as ina
-from riskmap.services.inasistencias import leer_inasistencias
+from riskmap.services.inasistencias import leer_inasistencias, registros_desde_pdf
 
 DATOS = Path(__file__).resolve().parents[1] / "datos"
 
@@ -90,12 +90,17 @@ class InasistenciaPdfTests(unittest.TestCase):
 
     def test_excel_round_trip_with_attendance_loader(self):
         """El Excel que genera la extracción es el que carga services/inasistencias.py."""
+        datos = ina.procesar(self.filas())
         with tempfile.TemporaryDirectory() as carpeta:
             salida = Path(carpeta) / "semanas.xlsx"
-            ina.guardar_excel(ina.procesar(self.filas()), salida, "Prueba")
+            ina.guardar_excel(datos, salida, "Prueba")
             registros, avisos = leer_inasistencias(salida)
-        self.assertEqual([(codigo, total) for _, codigo, total in registros], [("000123", 3), ("456789", 1)])
+        # Semanas del Excel: SEMANA 1 = Lu Mi Ju, SEMANA 2 = Mi (igual que agrupar_semanas).
+        self.assertEqual([r[1:] for r in registros],
+                         [("000123", {1: 3, 2: 0}, 3, 6.0), ("456789", {1: 0, 2: 1}, 1, 2.0)])
         self.assertEqual(avisos, [])
+        # El PDF y su Excel dan exactamente los mismos registros.
+        self.assertEqual(registros_desde_pdf(datos["estudiantes"], datos["semanas"])[0][0][1:], registros[0][1:])
 
     def test_real_report_if_available(self):
         reportes = sorted(DATOS.glob("reporteInasistencia*.pdf")) if DATOS.is_dir() else []

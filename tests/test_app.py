@@ -43,7 +43,11 @@ class PortalTests(unittest.TestCase):
     def test_database_error_keeps_login_visible(self, ensure):
         response = self.client.get("/login")
         self.assertEqual(response.status_code, 503)
-        self.assertIn("Iniciar sesión", response.get_data(as_text=True))
+        html = response.get_data(as_text=True)
+        self.assertIn("Iniciar sesión", html)
+        self.assertIn("No se pudo conectar con la base de datos", html)
+        # El detalle técnico del controlador va al registro, no a la pantalla.
+        self.assertNotIn("Sin conexión", html)
 
     @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
     @patch("riskmap.routes.auth.conectar")
@@ -71,7 +75,7 @@ class PortalTests(unittest.TestCase):
     @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
     def test_logout_requires_csrf_token(self, ensure):
         self.app.config["CSRF_ENABLED"] = True
-        self.login_as("profesor")
+        self.login_as("docente")
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn('action="/logout"', html)
         self.assertEqual(self.client.post("/logout").status_code, 400)
@@ -98,7 +102,7 @@ class PortalTests(unittest.TestCase):
 
     def test_roles_and_admin_links(self):
         self.assertEqual(self.client.get("/").status_code, 302)
-        for role in ("profesor", "director_programa", "administrador"):
+        for role in ("docente", "director_programa", "administrador"):
             self.login_as(role)
             if role == "administrador":
                 response = self.client.get("/admin")
@@ -111,27 +115,30 @@ class PortalTests(unittest.TestCase):
                 self.assertEqual(self.client.post("/admin/usuario/guardar").status_code, 403)
 
     def test_home_for_all_roles(self):
-        esperado = {"profesor": "/docente/calificaciones", "director_programa": "Director de Programa",
-                    "administrador": "/admin"}
-        for role, texto in esperado.items():
+        # Cada rol ve en el inicio y en el menú solo los accesos de sus funciones.
+        accesos = {"/admin": {"administrador"}, "/importar-reportes": {"docente"},
+                   "/riesgo": {"docente", "director_programa"},
+                   "/riesgo/priorizacion": {"docente", "director_programa"},
+                   "/docente/grupos": {"docente"}, "/docente/calificaciones": {"docente"}}
+        titulos = {"docente": "Espacio del Docente", "director_programa": "Espacio del Director de Programa",
+                   "administrador": "Espacio del Administrador"}
+        for role, titulo in titulos.items():
             with self.subTest(role=role):
                 self.login_as(role)
                 response = self.client.get("/")
                 self.assertEqual(response.status_code, 200)
                 html = response.get_data(as_text=True)
                 self.assertIn("Bienvenido", html)
-                self.assertIn(texto, html)
-                # El profesor ya no importa estudiantes sueltos: eso lo hace el administrador por grupo.
-                self.assertNotIn("/importar", html)
-        self.login_as("profesor")
-        self.assertEqual(self.client.post("/importar").status_code, 404)
+                self.assertIn(titulo, html)
+                for ruta, roles in accesos.items():
+                    (self.assertIn if role in roles else self.assertNotIn)(f'href="{ruta}"', html, ruta)
 
     @patch("riskmap.routes.admin.conectar")
     def test_admin_cannot_delete_or_demote_own_account(self, connect):
         self.login_as("administrador")  # id_usuario = 1
         intentos = [
             ({"accion": "eliminar", "pk_value": "1"}, "eliminar tu propia cuenta"),
-            ({"accion": "actualizar", "pk_value": "1", "rol": "profesor"}, "quitarte el rol"),
+            ({"accion": "actualizar", "pk_value": "1", "rol": "docente"}, "quitarte el rol"),
         ]
         for datos, mensaje in intentos:
             with self.subTest(accion=datos["accion"]):
@@ -143,15 +150,17 @@ class PortalTests(unittest.TestCase):
                 self.assertIn(mensaje, texto)
         connect.assert_not_called()
 
+    @patch("riskmap.routes.admin.eliminar_docente")
+    @patch("riskmap.routes.admin.sincronizar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.routes.admin.conectar")
-    def test_admin_can_edit_own_name_and_manage_other_accounts(self, connect, fields):
+    def test_admin_can_edit_own_name_and_manage_other_accounts(self, connect, fields, sincronizar, eliminar):
         self.login_as("administrador")  # id_usuario = 1
         fields.return_value = ([{"name": "nombre", "auto": False, "required": True,
                                  "input_type": None, "options": None}], "id_usuario")
         for datos in ({"accion": "actualizar", "pk_value": "1", "rol": "administrador", "nombre": "Nuevo"},
                       {"accion": "eliminar", "pk_value": "2"},
-                      {"accion": "actualizar", "pk_value": "2", "rol": "profesor", "nombre": "Otro"}):
+                      {"accion": "actualizar", "pk_value": "2", "rol": "docente", "nombre": "Otro"}):
             with self.subTest(datos=datos):
                 connect.reset_mock()
                 self.client.post("/admin/usuario/guardar", data=datos)
@@ -184,9 +193,10 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/no_permitida").status_code, 404)
         connection.commit.assert_called()
 
+    @patch("riskmap.routes.admin.sincronizar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.routes.admin.conectar")
-    def test_user_password_is_hashed(self, connect, fields):
+    def test_user_password_is_hashed(self, connect, fields, sincronizar):
         self.login_as("administrador")
         fields.return_value = ([
             {"name": "clave", "auto": False, "required": False, "input_type": "password", "options": None},
@@ -237,25 +247,23 @@ class PortalTests(unittest.TestCase):
 
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.routes.admin.conectar")
-    def test_account_already_linked_to_another_teacher(self, connect, fields):
+    def test_teacher_table_cannot_be_created_or_edited_by_hand(self, connect, fields):
+        # El registro de docente sale de la cuenta (usuario con rol docente); a mano solo se elimina.
         self.login_as("administrador")
-        fields.return_value = ([{"name": "id_usuario", "auto": False, "required": False,
-                                 "input_type": "number", "options": None}], "id_docente")
-        connect.return_value.cursor.return_value.execute.side_effect = mysql.connector.IntegrityError(
-            msg="Duplicate entry '5' for key 'docente.uq_docente_usuario'", errno=1062)
-        self.client.post("/admin/docente/guardar",
-                         data={"accion": "actualizar", "pk_value": "1", "id_usuario": "5"})
-        with self.client.session_transaction() as session:
-            self.assertIn("ya está ligada a otro docente", session["_flashes"][-1][1])
+        for accion in ("crear", "actualizar"):
+            self.client.post("/admin/docente/guardar", data={"accion": accion, "pk_value": "1", "nombre": "X"})
+            with self.client.session_transaction() as session:
+                self.assertIn("se crean desde la tabla usuario", session["_flashes"][-1][1])
+        connect.assert_not_called()
 
     def test_session_follows_role_changes_and_deleted_accounts(self):
         self.login_as("administrador")
         degradado = {"id_usuario": 1, "nombre": "Prueba", "correo": "prueba@usb.test",
-                     "rol": "profesor", "id_programa": None}
+                     "rol": "docente", "id_programa": None}
         with patch("riskmap.auth.cuenta_actual", return_value=degradado):
             self.assertEqual(self.client.get("/admin").status_code, 403)
         with self.client.session_transaction() as session:
-            self.assertEqual(session["usuario"]["rol"], "profesor")
+            self.assertEqual(session["usuario"]["rol"], "docente")
         with patch("riskmap.auth.cuenta_actual", return_value=None):
             respuesta = self.client.get("/admin")
         self.assertEqual(respuesta.status_code, 302)

@@ -1,4 +1,4 @@
-"""Carga las inasistencias de un corte a uni_alert desde el Excel de pdf_inasistencia.py.
+"""Carga a uni_alert las inasistencias por semana desde el Excel de pdf_inasistencia.py.
 
 Uso:  python scripts/cargar_inasistencias.py [ruta_semanas.xlsx]
 La conexión a MySQL se configura con DB_HOST, DB_PORT, DB_USER, DB_PASS y DB_NAME.
@@ -32,14 +32,6 @@ def elegir_grupo():
         print("  Escribe uno de los números entre corchetes.")
 
 
-def elegir_corte():
-    while True:
-        texto = input("Corte a cargar (1, 2 o 3): ").strip()
-        if texto in ("1", "2", "3"):
-            return int(texto)
-        print("  Debe ser 1, 2 o 3.")
-
-
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     print("=== Inasistencias (Excel) → uni_alert ===")
@@ -60,15 +52,14 @@ def main():
         id_grupo = elegir_grupo()
     except Exception as error:
         fallar(f"No se pudo consultar la base de datos: {error}")
-    corte = elegir_corte()
-    print("\n  Se guardará TOTAL menos lo registrado en los cortes anteriores."
-          "\n  Si este corte ya estaba cargado, se sobrescribe.")
-    if input(f"¿Cargar el corte {corte} en el grupo {id_grupo}? (s/n): ").strip().lower() != "s":
+    print("\n  Se guarda una fila por semana y el % de cada estudiante."
+          "\n  Las semanas que ya estaban cargadas se reemplazan con las del archivo.")
+    if input(f"¿Cargar las inasistencias en el grupo {id_grupo}? (s/n): ").strip().lower() != "s":
         print("Cancelado, no se cambió nada.")
         return
 
     try:
-        resumen = importar_inasistencias(ruta, id_grupo, corte)
+        resumen = importar_inasistencias(ruta, id_grupo)
     except ValueError as error:
         fallar(f"{error} No se guardó nada.")
     except Exception as error:
@@ -76,8 +67,8 @@ def main():
 
     for aviso in resumen["avisos"][len(avisos):]:
         print(f"  ⚠ {aviso}")
-    print(f"\n  ✔ Corte {corte}: {resumen['creados']} registros creados, "
-          f"{resumen['actualizados']} actualizados, {resumen['omitidos']} omitidos.")
+    print(f"\n  ✔ {resumen['estudiantes']} estudiantes actualizados ({resumen['semanas']} semanas guardadas), "
+          f"{resumen['omitidos']} omitidos.")
 
 
 if __name__ == "__main__":

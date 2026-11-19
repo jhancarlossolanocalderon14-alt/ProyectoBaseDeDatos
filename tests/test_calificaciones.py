@@ -69,17 +69,18 @@ class CalificacionesTests(unittest.TestCase):
             CREATE TABLE grupo (id_grupo INTEGER PRIMARY KEY, cod_grupo TEXT, nombre TEXT,
                                 id_docente INTEGER, id_asignatura INTEGER, id_periodo INTEGER);
             CREATE TABLE estudiante (id_estudiante INTEGER PRIMARY KEY, cod_estudiante TEXT, nombre TEXT);
-            CREATE TABLE grupo_estudiante (id_grupo INTEGER, id_estudiante INTEGER);
-            CREATE TABLE calificacion (id_calificacion INTEGER PRIMARY KEY, id_estudiante INTEGER,
-                                      id_grupo INTEGER, corte_1 NUMERIC, corte_2 NUMERIC, corte_3 NUMERIC);
-            INSERT INTO usuario VALUES (1, ' docente@test.co ', 'profesor'), (2, 'otro@test.co', 'profesor');
+            CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY, id_grupo INTEGER, id_estudiante INTEGER,
+                                    UNIQUE (id_grupo, id_estudiante));
+            CREATE TABLE calificacion (id_calificacion INTEGER PRIMARY KEY, id_matricula INTEGER,
+                                      corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, corte));
+            INSERT INTO usuario VALUES (1, ' docente@test.co ', 'docente'), (2, 'otro@test.co', 'docente');
             INSERT INTO docente VALUES (1, 'DOCENTE@test.co', 1), (2, 'otro@test.co', 2);
             INSERT INTO asignatura VALUES (1, 'Matemáticas');
             INSERT INTO periodo VALUES (1, '2026-2');
             INSERT INTO grupo VALUES (1, 'G01', 'Grupo A', 1, 1, 1), (2, 'G02', 'Grupo B', 2, 1, 1);
             INSERT INTO estudiante VALUES (10, '001', 'Ana'), (11, '002', 'Luis'), (12, '003', 'Pedro');
-            INSERT INTO grupo_estudiante VALUES (1, 10), (1, 11), (2, 12), (1, 10);
-            INSERT INTO calificacion VALUES (1, 10, 1, 3.5, 4, NULL);
+            INSERT INTO matricula VALUES (1, 1, 10), (2, 1, 11), (3, 2, 12);
+            INSERT INTO calificacion VALUES (1, 1, 1, 3.5), (2, 1, 2, 4);
         """)
         self.addCleanup(self.db.close)
         parche = patch("riskmap.services.calificaciones.conectar", return_value=ConexionTemporal(self.db))
@@ -93,13 +94,18 @@ class CalificacionesTests(unittest.TestCase):
         self.app.config.update(TESTING=True, SECRET_KEY="pruebas")
         self.client = self.app.test_client()
 
-    def login(self, rol="profesor"):
+    def login(self, rol="docente"):
         with self.client.session_transaction() as session:
             session["usuario"] = {"id_usuario": 1, "rol": rol, "nombre": "Docente", "correo": "no-confiar@test.co"}
 
     def notas(self):
-        return [tuple(fila) for fila in self.db.execute(
-            "SELECT id_estudiante, id_grupo, corte_1, corte_2, corte_3 FROM calificacion ORDER BY id_estudiante")]
+        """Notas guardadas como (estudiante, grupo, corte_1, corte_2, corte_3), una fila por matrícula con notas."""
+        return [tuple(fila) for fila in self.db.execute("""
+            SELECT m.id_estudiante, m.id_grupo,
+                   MAX(CASE WHEN c.corte = 1 THEN c.nota END), MAX(CASE WHEN c.corte = 2 THEN c.nota END),
+                   MAX(CASE WHEN c.corte = 3 THEN c.nota END)
+            FROM calificacion c JOIN matricula m ON m.id_matricula = c.id_matricula
+            GROUP BY m.id_matricula ORDER BY m.id_estudiante""")]
 
     def test_only_assigned_groups_and_students_are_visible(self):
         self.assertEqual([g["id_grupo"] for g in listar_grupos_docente(1)], [1])
@@ -112,10 +118,11 @@ class CalificacionesTests(unittest.TestCase):
     def test_inserts_updates_preserves_blanks_and_zero_and_is_repeatable(self):
         filas = [["001", "", "4,25", 0], ["002", 3.8, "", ""]]
         resumen = importar_calificaciones(excel(filas, fila_encabezado=2), 1, 1)
-        self.assertEqual(resumen, {"creados": 1, "actualizados": 1, "notas": 3, "omitidos": 0, "ignoradas": []})
+        # Ana: P2 reemplaza el 4 que tenía y Exa es nueva; Luis: P1 nueva.
+        self.assertEqual(resumen, {"creados": 2, "actualizados": 1, "notas": 3, "omitidos": 0, "ignoradas": []})
         self.assertEqual(self.notas(), [(10, 1, 3.5, 4.25, 0), (11, 1, 3.8, None, None)])
         resumen = importar_calificaciones(excel(filas), 1, 1)
-        self.assertEqual(resumen["creados"], 0)
+        self.assertEqual((resumen["creados"], resumen["actualizados"]), (0, 3))
         self.assertEqual(len(self.notas()), 2)
 
     def test_rejects_nonmembers_and_rolls_back_previous_rows(self):
@@ -133,11 +140,12 @@ class CalificacionesTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             importar_calificaciones(excel([["001", 5, "", ""]]), 1, 1)
 
-    def test_rejects_duplicate_grade_records(self):
-        self.db.execute("INSERT INTO calificacion (id_estudiante, id_grupo) VALUES (10, 1)")
-        self.db.commit()
-        with self.assertRaisesRegex(ValueError, "duplicados"):
-            importar_calificaciones(excel([["001", 5, "", ""]]), 1, 1)
+    def test_one_row_per_graded_cut_and_none_for_pending_cuts(self):
+        importar_calificaciones(excel([["002", 3, "", ""]]), 1, 1)
+        importar_calificaciones(excel([["002", 3.5, "", ""]]), 1, 1)  # reemplaza, no duplica
+        self.assertEqual([tuple(f) for f in self.db.execute(
+            "SELECT id_matricula, corte, nota FROM calificacion ORDER BY id_matricula, corte")],
+            [(1, 1, 3.5), (1, 2, 4), (2, 1, 3.5)])
 
     def test_database_error_rolls_back_created_and_updated_records(self):
         self.db.executescript("""CREATE TRIGGER rechazar BEFORE INSERT ON calificacion
@@ -158,9 +166,9 @@ class CalificacionesTests(unittest.TestCase):
                 leer_calificaciones(archivo)
         registros, omitidos, ignoradas = leer_calificaciones(excel([["001", ""], ["002", "0"]], ("Código", "P1")))
         self.assertEqual((omitidos, ignoradas), (1, []))
-        self.assertEqual(registros[0][1:], ("002", {"corte_1": Decimal("0")}))
+        self.assertEqual(registros[0][1:], ("002", {1: Decimal("0")}))
         registros, _, _ = leer_calificaciones(excel([["001", "5"], ["002", "5,0"]], ("Código", "P1")))
-        self.assertEqual([r[2]["corte_1"] for r in registros], [Decimal("5"), Decimal("5.0")])
+        self.assertEqual([r[2][1] for r in registros], [Decimal("5"), Decimal("5.0")])
 
     def test_upload_page_explains_ignored_columns(self):
         self.login()
@@ -176,7 +184,7 @@ class CalificacionesTests(unittest.TestCase):
         filas = [["001", "4,8", "0.0", "0.0"], ["002", "2.7", "0.0", "0.0"]]
         registros, omitidos, ignoradas = leer_calificaciones(excel(filas))
         self.assertEqual(ignoradas, ["P2", "Exa"])
-        self.assertEqual([r[2] for r in registros], [{"corte_1": Decimal("4.8")}, {"corte_1": Decimal("2.7")}])
+        self.assertEqual([r[2] for r in registros], [{1: Decimal("4.8")}, {1: Decimal("2.7")}])
         resumen = importar_calificaciones(excel(filas), 1, 1)
         self.assertEqual(resumen["ignoradas"], ["P2", "Exa"])
         # La nota P2 = 4 que Ana ya tenía no se pisa con el 0 falso.
@@ -187,7 +195,7 @@ class CalificacionesTests(unittest.TestCase):
             with self.subTest(filas=filas):
                 registros, _, ignoradas = leer_calificaciones(excel(filas, ("Código", "P1", "P2")))
                 self.assertEqual(ignoradas, [])
-                self.assertEqual(registros[0][2], {"corte_1": Decimal("0")})
+                self.assertEqual(registros[0][2], {1: Decimal("0")})
         # Un solo estudiante con 0 no basta para suponer que el corte no se calificó.
         self.assertEqual(leer_calificaciones(excel([["001", "0"]], ("Código", "P1")))[2], [])
         # Si todo viene en 0, no hay nada que guardar y se explica por qué.

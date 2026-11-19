@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
+{% block banda %}
+{{ ui.migas([(url_for('riesgo.programa', **ctx.filtros), 'Mapa de riesgo'), (None, 'Semestre ' ~ numero)]) }}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Semestre {{ numero }}</h1>
+    {{ r.contexto(ctx) }}
+  </div>
+</div>
+{% if asignaturas %}{{ r.resumen(distribucion, 'matrículas del semestre') }}{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{% if asignaturas %}
+<section class="card">
+  <div class="card-cabeza">
+    <h2>Asignaturas</h2>
+    <p class="muted">Abre una asignatura para ver a sus estudiantes ordenados por prioridad.</p>
+  </div>
+  <div class="tablewrap">
+    <table class="mapa">
+      <thead><tr><th scope="col">Asignatura</th><th scope="col" class="num sec">Matrículas</th><th scope="col" class="num sec">Promedio</th>
+        <th scope="col" class="num sec">Inasistencia</th><th scope="col" class="num sec">Prioritaria</th><th scope="col" class="num sec">Atención</th>
+        <th scope="col" class="num sec">Normal</th><th scope="col" class="columna-barra">Distribución</th></tr></thead>
+      <tbody>
+        {% for a in asignaturas %}
+        <tr>
+          <th scope="row"><a href="{{ url_for('riesgo.asignatura', id_asignatura=a.id_asignatura, **ctx.filtros) }}">{{ a.asignatura }}</a>
+            <small>Código {{ a.cod_asignatura }}</small></th>
+          <td class="num sec">{{ a.total }}</td><td class="num sec">{{ r.valor(a.promedio) }}</td><td class="num sec">{{ r.valor(a.inasistencia, ' %') }}</td>
+          <td class="num sec">{{ a.rojo }}</td><td class="num sec">{{ a.amarillo }}</td><td class="num sec">{{ a.verde }}</td>
+          <td class="columna-barra">{{ r.barra(a, fila=loop.index) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+  <p class="notice">Este semestre no tiene matrículas en el periodo.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+{# Mensajes flash: los errores se anuncian de inmediato; el resto, con cortesía. #}
+{% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% for categoria, mensaje in mensajes %}
+  <div role="{{ 'alert' if categoria == 'error' else 'status' }}" class="notice {{ 'error' if categoria == 'error' else '' }}">{{ mensaje }}</div>
+  {% endfor %}
+{% endwith %}

@@ -1,0 +1,76 @@
+{# Piezas compartidas del mapa de riesgo. El nivel siempre lleva texto, no solo color. #}
+{% from "_ui.html" import icono %}
+
+{% macro nivel(color, nombre) %}<span class="nivel nivel-{{ color }}">{{ nombre }}</span>{% endmacro %}
+
+{% macro valor(dato, sufijo='') %}{{ (dato ~ sufijo) if dato is not none else '—' }}{% endmacro %}
+
+{% set PARTES = [('rojo', 'atención prioritaria'), ('amarillo', 'requiere atención'), ('verde', 'bajo / normal'), ('sin_datos', 'sin datos')] %}
+
+{# Barra apilada con la cantidad en cada nivel. `conteo` viene de alertas.contar_niveles.
+   `fila` escalona la aparición de las barras de una tabla, de arriba abajo. #}
+{% macro barra(conteo, fila=0, grande=false) %}
+{% if conteo.total %}
+<div class="barra-niveles{{ ' barra-grande' if grande }}" role="img" style="--fila: {{ fila }}"
+     aria-label="{% for color, texto in PARTES %}{{ conteo[color] }} {{ texto }}{{ ', ' if not loop.last }}{% endfor %}">
+  {% for color, texto in PARTES %}{% if conteo[color] %}
+    <span class="nivel-{{ color }}" style="flex: {{ conteo[color] }}" title="{{ conteo[color] }} {{ texto }}">{{ conteo[color] }}</span>
+  {% endif %}{% endfor %}
+</div>
+{% else %}<span class="muted">Sin matrículas</span>{% endif %}
+{% endmacro %}
+
+{# Resumen de la franja: total, barra grande y cuántos hay en cada nivel, con su porcentaje. #}
+{% macro resumen(conteo, unidad) %}
+<div class="resumen">
+  <p class="resumen-total"><strong>{{ conteo.total }}</strong> {{ unidad }}</p>
+  {{ barra(conteo, grande=true) }}
+  {% if conteo.total %}
+  <ul class="resumen-niveles">
+    {% for color, texto in PARTES %}{% if color != 'sin_datos' or conteo.sin_datos %}
+    <li class="resumen-{{ color }}">
+      <strong>{{ conteo[color] }}</strong>
+      <span>{{ 'sin datos todavía' if color == 'sin_datos' else texto }}</span>
+      <small>{{ (conteo[color] * 100 / conteo.total) | round | int }} %</small>
+    </li>
+    {% endif %}{% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# Selector de programa (si el docente dicta en varios) y periodo. Conserva la vista actual. #}
+{% macro filtros(ctx) %}
+{% if ctx.programas | length > 1 or ctx.periodos | length > 1 %}
+<form class="filtros" method="get">
+  {% if ctx.programas | length > 1 %}
+  <div>
+    <label for="filtro-programa">Programa</label>
+    <select id="filtro-programa" name="programa">
+      {% for p in ctx.programas %}<option value="{{ p.id_programa }}" {% if ctx.programa and p.id_programa == ctx.programa.id_programa %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% elif ctx.programa %}<input type="hidden" name="programa" value="{{ ctx.programa.id_programa }}">{% endif %}
+  {% if ctx.periodos | length > 1 %}
+  <div>
+    <label for="filtro-periodo">Periodo</label>
+    <select id="filtro-periodo" name="periodo">
+      {% for p in ctx.periodos %}<option value="{{ p.id_periodo }}" {% if ctx.periodo and p.id_periodo == ctx.periodo.id_periodo %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% elif ctx.periodo %}<input type="hidden" name="periodo" value="{{ ctx.periodo.id_periodo }}">{% endif %}
+  <button type="submit" class="secondary">{{ icono('filtrar') }}Cambiar</button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{# Encabezado de contexto: qué programa y periodo se está viendo. #}
+{% macro contexto(ctx) %}
+<p class="banda-contexto">{{ ('Programa ' ~ ctx.programa.nombre) if ctx.programa else 'Sin programa' }} · periodo {{ ctx.periodo.nombre if ctx.periodo else 'sin registrar' }}</p>
+{% endmacro %}
+
+{# Por qué una matrícula tiene ese puntaje: las reglas que sumaron puntos. #}
+{% macro motivos(detalle) %}
+{% set con_puntos = detalle | selectattr('puntos') | list %}
+{% if con_puntos %}{% for parte in con_puntos %}<span class="motivo">{{ parte.indicador }} +{{ parte.puntos }}</span>{% endfor %}{% else %}<span class="muted">Sin indicadores</span>{% endif %}
+{% endmacro %}

@@ -4,38 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#008334">
-  <title>{{ titulo }} | riskMapUSB · Universidad Simón Bolívar</title>
+  <title>{% block titulo_documento %}{{ titulo }} | Alertas de Riesgo USB · Universidad Simón Bolívar{% endblock %}</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-universidad.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo-universidad.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
 </head>
-<body class="{{ 'authenticated' if usuario else 'guest' }}">
-  <header class="site-header">
-    <a class="brand" href="{{ url_for('main.inicio') if usuario else url_for('auth.login') }}" aria-label="riskMapUSB, inicio">
-      <img src="{{ url_for('static', filename='images/logo-universidad.png') }}" alt="Universidad Simón Bolívar" class="brand-logo">
-      <span class="brand-text"><strong>riskMapUSB</strong><span>Universidad Simón Bolívar</span></span>
-    </a>
+<body class="{% block clase_cuerpo %}{{ 'authenticated' if usuario else 'guest' }}{% endblock %}">
+  {% block pagina %}
+  {% from "_ui.html" import icono %}
+  {# Accesos por rol: (endpoint, texto, icono, ¿está activo en esta página?). #}
+  {% set vista = request.endpoint or '' %}
+  {% if usuario %}
+    {% set accesos = [("main.inicio", "Inicio", "inicio", vista == "main.inicio")] %}
+    {% if usuario.rol == 'docente' %}
+      {% set accesos = accesos + [
+        ("docente.grupos", "Mis grupos", "grupos", request.blueprint == "docente"),
+        ("importacion.formulario", "Importar reportes", "importar", request.blueprint == "importacion"),
+        ("riesgo.programa", "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
+        ("riesgo.priorizacion", "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
+      ] %}
+    {% elif usuario.rol == 'director_programa' %}
+      {% set accesos = accesos + [
+        ("riesgo.programa", "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
+        ("riesgo.priorizacion", "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
+      ] %}
+    {% elif usuario.rol == 'administrador' %}
+      {% set accesos = accesos + [
+        ("admin.admin_inicio", "Administración", "admin", request.blueprint == "admin"),
+      ] %}
+    {% endif %}
+  {% endif %}
+  {# La cabecera queda fija arriba al desplazarse: firma de la universidad y del proyecto, cuenta y menú. #}
+  <header class="cabecera">
+    <div class="cabecera-firma">
+      <a class="firma" href="{{ url_for('main.inicio') if usuario else url_for('auth.login') }}" aria-label="Alertas de Riesgo USB, Universidad Simón Bolívar: ir al inicio">
+        <img class="firma-logo" src="{{ url_for('static', filename='images/logo-universidad.png') }}" alt="" width="572" height="349">
+        <span class="firma-universidad" aria-hidden="true">
+          {# Cada letra en su caja: «UNIVERSIDAD» se reparte justo al ancho de «SIMÓN BOLÍVAR», como en la firma impresa. #}
+          <span class="firma-universidad-linea1">{% for letra in "Universidad" %}<span>{{ letra }}</span>{% endfor %}</span>
+          <span class="firma-universidad-linea2">Simón Bolívar</span>
+          <span class="firma-universidad-sede"><span>Barranquilla y Cúcuta – Colombia</span><span class="firma-universidad-barra"></span><span>Vigilada Mineducación</span></span>
+        </span>
+        <span class="firma-separador" aria-hidden="true"></span>
+        <span class="firma-proyecto" aria-hidden="true">
+          <span class="firma-proyecto-linea1">Alertas de</span>
+          <span class="firma-proyecto-linea2">Riesgo USB</span>
+          <span class="firma-proyecto-franja"><span></span><span></span><span></span></span>
+        </span>
+      </a>
+      {% if usuario %}
+      <div class="cuenta">
+        <span class="cuenta-inicial" aria-hidden="true" title="{{ usuario.nombre }} · {{ roles.get(usuario.rol, usuario.rol) }}">{{ (usuario.nombre or '?')[:1] | upper }}</span>
+        <span class="cuenta-datos">
+          <strong>{{ usuario.nombre }}</strong>
+          <small>{{ roles.get(usuario.rol, usuario.rol) }}</small>
+        </span>
+        <form class="cuenta-salir" method="post" action="{{ url_for('auth.cerrar_sesion') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="boton-salir">{{ icono('salir') }}<span>Cerrar sesión</span></button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
     {% if usuario %}
-    <nav aria-label="Navegación principal">
-      <span class="user-info">{{ usuario.nombre }}<small>{{ roles.get(usuario.rol, usuario.rol) }}</small></span>
-      <a href="{{ url_for('main.inicio') }}">Inicio</a>
-      {% if usuario.rol == 'profesor' %}<a href="{{ url_for('docente.calificaciones') }}">Calificaciones</a>{% endif %}
-      {% if usuario.rol == 'administrador' %}<a href="{{ url_for('admin.admin_inicio') }}">Administración</a>{% endif %}
-      <form class="inline" method="post" action="{{ url_for('auth.cerrar_sesion') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" class="logout-link">Cerrar sesión</button>
-      </form>
+    <nav class="menu" aria-label="Navegación principal">
+      <ul>
+        {% for endpoint, texto, nombre_icono, activo in accesos %}
+        {# El indicador del acceso actual se desliza al de la página nueva al navegar (transición entre documentos). #}
+        <li><a href="{{ url_for(endpoint) }}"{% if activo %} aria-current="page"{% endif %}>{{ icono(nombre_icono) }}<span>{{ texto }}</span>{% if activo %}<span class="menu-indicador" aria-hidden="true"></span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
     </nav>
-    {% else %}<span class="header-caption">Portal de gestión académica</span>{% endif %}
+    {% endif %}
   </header>
+  {# Franja de la página: ruta, título, contexto y, en el mapa, el resumen por nivel. #}
+  {% if self.banda() | trim %}
+  <section class="banda">
+    <div class="columna">{% block banda %}{% endblock %}</div>
+  </section>
+  {% endif %}
   <main>
-    {% with mensajes = get_flashed_messages(with_categories=true) %}
-      {% for categoria, mensaje in mensajes %}
-      <div role="{{ 'alert' if categoria == 'error' else 'status' }}" class="notice {{ 'error' if categoria == 'error' else '' }}">{{ mensaje }}</div>
-      {% endfor %}
-    {% endwith %}
+    {% include "_avisos.html" %}
     {% block contenido %}{% endblock %}
   </main>
-  <footer>Universidad Simón Bolívar <span aria-hidden="true">·</span> riskMapUSB</footer>
+  <footer class="pie">Universidad Simón Bolívar <span aria-hidden="true">·</span> Barranquilla y Cúcuta – Colombia <span aria-hidden="true">·</span> Vigilada Mineducación</footer>
+  {% if usuario %}<script src="{{ url_for('static', filename='js/cabecera.js') }}" defer></script>{% endif %}
+  {% endblock %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

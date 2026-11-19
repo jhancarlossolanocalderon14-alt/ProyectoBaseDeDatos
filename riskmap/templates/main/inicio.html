@@ -1,18 +1,55 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icono %}
+{# Accesos de cada rol: (endpoint, icono, título, qué se hace ahí). El primero es la acción principal. #}
+{% if usuario.rol == 'administrador' %}
+  {% set espacio = 'Espacio del Administrador' %}
+  {% set acciones = [
+    ('admin.admin_inicio', 'admin', 'Abrir módulo Administrador', 'Mantienes el catálogo (programas, periodos, asignaturas y grupos), las cuentas (cada cuenta de docente crea su registro de docente) y las reglas de puntaje y niveles de riesgo.'),
+  ] %}
+{% elif usuario.rol == 'docente' %}
+  {% set espacio = 'Espacio del Docente' %}
+  {% set acciones = [
+    ('docente.grupos', 'grupos', 'Ver mis grupos', 'Consultas tus grupos asignados y el nivel de riesgo de sus estudiantes.'),
+    ('importacion.formulario', 'importar', 'Importar reportes', 'Subes los PDF de notas e inasistencia del portal académico: se convierten a Excel y se guardan en la base de datos.'),
+    ('riesgo.programa', 'mapa', 'Mapa de riesgo', 'Consultas el mapa de riesgo de tus grupos por semestre, asignatura y estudiante, y buscas a un estudiante por código.'),
+    ('docente.calificaciones', 'excel', 'Cargar notas desde Excel', 'También puedes cargar las notas de un grupo desde un archivo Excel.'),
+  ] %}
+{% else %}
+  {% set espacio = 'Espacio del Director de Programa' %}
+  {% set acciones = [
+    ('riesgo.programa', 'mapa', 'Abrir mapa de riesgo', 'Consultas el mapa de riesgo de tu programa por semestre, asignatura y estudiante, y buscas a un estudiante por código.'),
+    ('riesgo.priorizacion', 'priorizacion', 'Cola de priorización', 'Revisas la cola de priorización para decidir a quién atender primero.'),
+  ] %}
+{% endif %}
+
+{% block banda %}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Bienvenido, {{ usuario.nombre }}</h1>
+    <p class="banda-contexto">{{ espacio }} · Universidad Simón Bolívar, sede Cúcuta</p>
+  </div>
+  <div class="banda-acciones">
+    {% set principal = acciones[0] %}
+    <a class="button" href="{{ url_for(principal[0]) }}">{{ icono(principal[1]) }}{{ principal[2] }}</a>
+  </div>
+</div>
+{% endblock %}
+
 {% block contenido %}
 <section class="card">
-  <h1>Bienvenido, {{ usuario.nombre }}</h1>
-  {% if usuario.rol == 'administrador' %}
-    <p>Administra los registros de la base de datos, las cuentas del sistema y la carga de estudiantes a los grupos.</p>
-    <a class="button" href="{{ url_for('admin.admin_inicio') }}">Abrir módulo Administrador</a>
-  {% elif usuario.rol == 'profesor' %}
-    <h2>Espacio del Profesor</h2>
-    <p>Consulta tus grupos asignados y carga sus calificaciones desde el Excel del portal académico.</p>
-    <a class="button" href="{{ url_for('docente.calificaciones') }}">Cargar y consultar calificaciones de mis grupos</a>
-  {% else %}
-    <h2>Espacio del Director de Programa</h2>
-    <p>El mapa de riesgo académico (programa, semestre, asignatura, estudiante y cola de priorización)
-      está en construcción.</p>
-  {% endif %}
+  <div class="card-cabeza"><h2>Qué puedes hacer</h2></div>
+  <ul class="lanzador">
+    {% for endpoint, nombre_icono, titulo_accion, descripcion in acciones %}
+    <li>
+      <a href="{{ url_for(endpoint) }}">
+        <span class="lanzador-icono">{{ icono(nombre_icono) }}</span>
+        <span class="lanzador-texto"><strong>{{ titulo_accion }}</strong><span>{{ descripcion }}</span></span>
+        {{ icono('siguiente', 'lanzador-ir') }}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
 </section>
+<p class="nota-uso">Los niveles de riesgo son indicadores internos para ordenar el seguimiento. No son diagnósticos,
+  sanciones ni predicciones de deserción.</p>
 {% endblock %}

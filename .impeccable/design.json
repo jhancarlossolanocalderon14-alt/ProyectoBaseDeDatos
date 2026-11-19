@@ -1,0 +1,1159 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T12:48:15+00:00",
+  "title": "Design System: riskmap",
+  "extensions": {
+    "colorMeta": {
+      "usb-green": {
+        "role": "primary",
+        "displayName": "Verde Unisimón",
+        "canonical": "oklch(53.2% 0.152 148)",
+        "tonalRamp": [
+          "#001100",
+          "#002f06",
+          "#004f17",
+          "#00722b",
+          "#34974d",
+          "#6db97a",
+          "#a2dbaa",
+          "#d3fbd8"
+        ]
+      },
+      "usb-green-dark": {
+        "role": "primary",
+        "displayName": "Verde Unisimón profundo",
+        "canonical": "oklch(41.8% 0.116 149)",
+        "tonalRamp": [
+          "#001002",
+          "#032d10",
+          "#144c25",
+          "#296e3b",
+          "#4c925c",
+          "#7cb586",
+          "#acd8b3",
+          "#daf8de"
+        ]
+      },
+      "usb-green-soft": {
+        "role": "primary",
+        "displayName": "Verde lavado",
+        "canonical": "oklch(96.7% 0.014 156)",
+        "tonalRamp": [
+          "#090c0a",
+          "#212522",
+          "#3b413d",
+          "#58605b",
+          "#7a837d",
+          "#9fa7a2",
+          "#c6ccc8",
+          "#ecf0ed"
+        ]
+      },
+      "green-hover": {
+        "role": "primary",
+        "displayName": "Verde hover",
+        "canonical": "oklch(93.4% 0.027 156)",
+        "tonalRamp": [
+          "#080d09",
+          "#1e2621",
+          "#37433b",
+          "#536258",
+          "#75857a",
+          "#9ba99f",
+          "#c3cec6",
+          "#e9f1eb"
+        ]
+      },
+      "sage-line": {
+        "role": "primary",
+        "displayName": "Salvia firme",
+        "canonical": "oklch(73.8% 0.056 155)",
+        "tonalRamp": [
+          "#040e07",
+          "#17291d",
+          "#2d4636",
+          "#466651",
+          "#688a73",
+          "#90ad99",
+          "#bbd1c1",
+          "#e3f3e8"
+        ]
+      },
+      "band-hairline": {
+        "role": "neutral",
+        "displayName": "Filete de franja",
+        "canonical": "oklch(87.9% 0.029 155)",
+        "tonalRamp": [
+          "#080d09",
+          "#1e2720",
+          "#37433b",
+          "#526257",
+          "#748579",
+          "#9aa99f",
+          "#c2cec6",
+          "#e9f1eb"
+        ]
+      },
+      "row-hover": {
+        "role": "neutral",
+        "displayName": "Hover de fila",
+        "canonical": "oklch(98.1% 0.006 154)",
+        "tonalRamp": [
+          "#090c0a",
+          "#222523",
+          "#3d413e",
+          "#5b5f5c",
+          "#7e817f",
+          "#a2a6a3",
+          "#c8ccc9",
+          "#ecf0ed"
+        ]
+      },
+      "menu-text": {
+        "role": "primary",
+        "displayName": "Verde menú",
+        "canonical": "oklch(91.7% 0.025 157)",
+        "tonalRamp": [
+          "#080c09",
+          "#1e2621",
+          "#38433c",
+          "#546258",
+          "#75857b",
+          "#9ba8a0",
+          "#c3cec7",
+          "#e9f1ec"
+        ]
+      },
+      "portal-green": {
+        "role": "secondary",
+        "displayName": "Verde portal",
+        "canonical": "oklch(41.1% 0.105 151)",
+        "tonalRamp": [
+          "#001003",
+          "#062c13",
+          "#194b29",
+          "#2e6d41",
+          "#509162",
+          "#7fb48b",
+          "#aed7b6",
+          "#dbf7e0"
+        ]
+      },
+      "portal-olive": {
+        "role": "secondary",
+        "displayName": "Oliva portal",
+        "canonical": "oklch(49.2% 0.088 131)",
+        "tonalRamp": [
+          "#060e01",
+          "#1b290c",
+          "#33471f",
+          "#4e6735",
+          "#6f8b55",
+          "#96ae81",
+          "#bfd2af",
+          "#e6f4db"
+        ]
+      },
+      "portal-sede": {
+        "role": "secondary",
+        "displayName": "Verde sede",
+        "canonical": "oklch(91.8% 0.028 155)",
+        "tonalRamp": [
+          "#080d09",
+          "#1e2721",
+          "#37433b",
+          "#526257",
+          "#748579",
+          "#9aa99f",
+          "#c2cec6",
+          "#e9f1eb"
+        ]
+      },
+      "portal-black": {
+        "role": "secondary",
+        "displayName": "Negro portal",
+        "canonical": "oklch(15.3% 0.002 197)",
+        "tonalRamp": [
+          "#0a0b0b",
+          "#232424",
+          "#3f4040",
+          "#5c5e5e",
+          "#7f8080",
+          "#a3a5a5",
+          "#c9cbcb",
+          "#edefef"
+        ]
+      },
+      "portal-footer-text": {
+        "role": "secondary",
+        "displayName": "Texto de pie portal",
+        "canonical": "oklch(91.4% 0.007 160)",
+        "tonalRamp": [
+          "#090c0a",
+          "#212523",
+          "#3d413e",
+          "#5a5f5c",
+          "#7d817f",
+          "#a1a6a3",
+          "#c7ccc9",
+          "#ebf0ed"
+        ]
+      },
+      "portal-footer-muted": {
+        "role": "secondary",
+        "displayName": "Texto de pie apagado",
+        "canonical": "oklch(78.5% 0.010 161)",
+        "tonalRamp": [
+          "#080c0a",
+          "#202622",
+          "#3b413e",
+          "#595f5c",
+          "#7b827e",
+          "#a0a6a3",
+          "#c5ccc8",
+          "#e9f1ec"
+        ]
+      },
+      "portal-focus": {
+        "role": "secondary",
+        "displayName": "Azul de foco del portal",
+        "canonical": "oklch(78.3% 0.114 251)",
+        "tonalRamp": [
+          "#000b1e",
+          "#052543",
+          "#17416b",
+          "#2b6096",
+          "#4d84be",
+          "#7ba9da",
+          "#abcef6",
+          "#d9f1ff"
+        ]
+      },
+      "portal-autofill": {
+        "role": "secondary",
+        "displayName": "Azul de autocompletado",
+        "canonical": "oklch(95.3% 0.021 262)",
+        "tonalRamp": [
+          "#090b0f",
+          "#21242a",
+          "#3b4048",
+          "#585e69",
+          "#7a818c",
+          "#9fa5af",
+          "#c6cbd3",
+          "#ebeff4"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta bosque",
+        "canonical": "oklch(28.3% 0.029 158)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2721",
+          "#36433b",
+          "#516258",
+          "#73857a",
+          "#99a99f",
+          "#c2cec6",
+          "#e8f1eb"
+        ]
+      },
+      "signature-ink": {
+        "role": "neutral",
+        "displayName": "Tinta de firma",
+        "canonical": "oklch(24.0% 0.012 156)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#212523",
+          "#3c413e",
+          "#595f5b",
+          "#7b827d",
+          "#a0a6a2",
+          "#c7ccc9",
+          "#ecefed"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Gris salvia",
+        "canonical": "oklch(50.4% 0.031 159)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2721",
+          "#36443b",
+          "#516358",
+          "#72867a",
+          "#99a99f",
+          "#c1cec6",
+          "#e8f1eb"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borde salvia",
+        "canonical": "oklch(90.6% 0.020 155)",
+        "tonalRamp": [
+          "#090c0a",
+          "#202621",
+          "#3a423c",
+          "#566159",
+          "#78847b",
+          "#9da8a0",
+          "#c5cdc7",
+          "#eaf0ec"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Borde firme",
+        "canonical": "oklch(78.2% 0.029 155)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2720",
+          "#37433b",
+          "#526257",
+          "#748579",
+          "#9aa99e",
+          "#c2cec6",
+          "#e9f1eb"
+        ]
+      },
+      "field-border-access": {
+        "role": "neutral",
+        "displayName": "Borde de campo de acceso",
+        "canonical": "oklch(63.7% 0.030 157)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2721",
+          "#36443b",
+          "#516257",
+          "#73867a",
+          "#99a99f",
+          "#c2cec6",
+          "#e8f1eb"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Lienzo",
+        "canonical": "oklch(97.3% 0.005 146)",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#222523",
+          "#3e403e",
+          "#5c5e5c",
+          "#7e817e",
+          "#a3a5a3",
+          "#c8cbc8",
+          "#ecefec"
+        ]
+      },
+      "notice-tint": {
+        "role": "status",
+        "displayName": "Tinte de confirmación",
+        "canonical": "oklch(95.1% 0.020 155)",
+        "tonalRamp": [
+          "#090c0a",
+          "#202622",
+          "#3a423c",
+          "#566159",
+          "#78847b",
+          "#9da8a0",
+          "#c5cdc7",
+          "#eaf0ec"
+        ]
+      },
+      "notice-line": {
+        "role": "status",
+        "displayName": "Borde de confirmación",
+        "canonical": "oklch(79.5% 0.065 155)",
+        "tonalRamp": [
+          "#030e07",
+          "#14291c",
+          "#2a4734",
+          "#42684f",
+          "#638b70",
+          "#8dae97",
+          "#b8d2c0",
+          "#e2f4e7"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Rojo destructivo",
+        "canonical": "oklch(49.8% 0.152 25)",
+        "tonalRamp": [
+          "#1f0001",
+          "#460a0c",
+          "#701e1f",
+          "#9d3534",
+          "#c75954",
+          "#e58680",
+          "#ffb4ad",
+          "#ffdfda"
+        ]
+      },
+      "danger-line": {
+        "role": "status",
+        "displayName": "Borde de error",
+        "canonical": "oklch(81.2% 0.055 18)",
+        "tonalRamp": [
+          "#130708",
+          "#321e1e",
+          "#543737",
+          "#775253",
+          "#9d7474",
+          "#be9b9a",
+          "#dfc3c2",
+          "#fde9e9"
+        ]
+      },
+      "danger-tint": {
+        "role": "status",
+        "displayName": "Tinte de error",
+        "canonical": "oklch(96.0% 0.015 17)",
+        "tonalRamp": [
+          "#0e0a0a",
+          "#282222",
+          "#463d3d",
+          "#655b5b",
+          "#897d7d",
+          "#aca2a2",
+          "#d0c8c8",
+          "#f2eded"
+        ]
+      },
+      "danger-ink": {
+        "role": "status",
+        "displayName": "Tinta de error",
+        "canonical": "oklch(39.2% 0.125 25)",
+        "tonalRamp": [
+          "#1c0202",
+          "#411210",
+          "#692725",
+          "#93403b",
+          "#bc625c",
+          "#db8c86",
+          "#f8b8b2",
+          "#ffe2de"
+        ]
+      },
+      "warning-line": {
+        "role": "status",
+        "displayName": "Borde de aviso",
+        "canonical": "oklch(83.1% 0.116 89)",
+        "tonalRamp": [
+          "#130900",
+          "#312100",
+          "#523c00",
+          "#755900",
+          "#9a7c25",
+          "#bba261",
+          "#dcc997",
+          "#fbeecc"
+        ]
+      },
+      "warning-tint": {
+        "role": "status",
+        "displayName": "Tinte de aviso",
+        "canonical": "oklch(98.0% 0.025 89)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27241c",
+          "#443f35",
+          "#635d4f",
+          "#868071",
+          "#a9a497",
+          "#cecac0",
+          "#f1eee7"
+        ]
+      },
+      "warning-ink": {
+        "role": "status",
+        "displayName": "Tinta de aviso",
+        "canonical": "oklch(39.9% 0.082 84)",
+        "tonalRamp": [
+          "#120a00",
+          "#2f2204",
+          "#4f3d14",
+          "#715a27",
+          "#967d49",
+          "#b7a277",
+          "#d9c9a7",
+          "#f9edd6"
+        ]
+      },
+      "caution-ink": {
+        "role": "status",
+        "displayName": "Tinta de precaución",
+        "canonical": "oklch(44.3% 0.091 84)",
+        "tonalRamp": [
+          "#120900",
+          "#302100",
+          "#513c0b",
+          "#74591e",
+          "#987c41",
+          "#baa172",
+          "#dbc8a3",
+          "#faedd3"
+        ]
+      },
+      "info-tint": {
+        "role": "status",
+        "displayName": "Tinte de información",
+        "canonical": "oklch(94.5% 0.022 254)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242a",
+          "#3a4049",
+          "#565e69",
+          "#78818d",
+          "#9da5af",
+          "#c5cbd3",
+          "#eaeff5"
+        ]
+      },
+      "info-ink": {
+        "role": "status",
+        "displayName": "Tinta de información",
+        "canonical": "oklch(42.7% 0.111 255)",
+        "tonalRamp": [
+          "#010b1d",
+          "#0b2443",
+          "#1e406b",
+          "#345f95",
+          "#5582bd",
+          "#81a7da",
+          "#afcdf5",
+          "#dbf1ff"
+        ]
+      },
+      "risk-red": {
+        "role": "tertiary",
+        "displayName": "Riesgo rojo",
+        "canonical": "oklch(61.8% 0.193 29)",
+        "tonalRamp": [
+          "#200000",
+          "#480805",
+          "#721c16",
+          "#9f3329",
+          "#ca574a",
+          "#e88578",
+          "#ffb3a7",
+          "#ffdfd6"
+        ]
+      },
+      "risk-yellow": {
+        "role": "tertiary",
+        "displayName": "Riesgo amarillo",
+        "canonical": "oklch(83.4% 0.158 89)",
+        "tonalRamp": [
+          "#160800",
+          "#361f00",
+          "#593900",
+          "#7e5600",
+          "#a47900",
+          "#c3a03d",
+          "#e3c882",
+          "#ffedbe"
+        ]
+      },
+      "risk-green": {
+        "role": "tertiary",
+        "displayName": "Riesgo verde",
+        "canonical": "oklch(71.8% 0.174 150)",
+        "tonalRamp": [
+          "#001200",
+          "#002f05",
+          "#005017",
+          "#00732b",
+          "#28984c",
+          "#68ba7a",
+          "#9edcaa",
+          "#d1fbd8"
+        ]
+      },
+      "risk-grey": {
+        "role": "tertiary",
+        "displayName": "Gris sin datos",
+        "canonical": "oklch(71.6% 0.019 159)",
+        "tonalRamp": [
+          "#090c0a",
+          "#202622",
+          "#3a423d",
+          "#56615a",
+          "#78847c",
+          "#9da7a1",
+          "#c5cdc8",
+          "#eaf0ed"
+        ]
+      },
+      "level-red-tint": {
+        "role": "tertiary",
+        "displayName": "Tinte de nivel rojo",
+        "canonical": "oklch(93.7% 0.026 27)",
+        "tonalRamp": [
+          "#0f0a09",
+          "#2b2120",
+          "#4a3c3a",
+          "#6a5957",
+          "#8e7b79",
+          "#b1a09e",
+          "#d4c7c5",
+          "#f5eceb"
+        ]
+      },
+      "level-red-ink": {
+        "role": "tertiary",
+        "displayName": "Tinta de nivel rojo",
+        "canonical": "oklch(38.6% 0.131 29)",
+        "tonalRamp": [
+          "#1d0201",
+          "#42110c",
+          "#6b261f",
+          "#953f34",
+          "#be6154",
+          "#dd8c7f",
+          "#f9b8ad",
+          "#ffe2da"
+        ]
+      },
+      "level-yellow-tint": {
+        "role": "tertiary",
+        "displayName": "Tinte de nivel amarillo",
+        "canonical": "oklch(95.8% 0.053 93)",
+        "tonalRamp": [
+          "#0e0b03",
+          "#292412",
+          "#473f26",
+          "#675d3e",
+          "#8a805e",
+          "#ada588",
+          "#d1cbb4",
+          "#f3efdf"
+        ]
+      },
+      "level-yellow-dot": {
+        "role": "tertiary",
+        "displayName": "Punto de nivel amarillo",
+        "canonical": "oklch(75.0% 0.150 85)",
+        "tonalRamp": [
+          "#160700",
+          "#371e00",
+          "#5b3800",
+          "#805400",
+          "#a67700",
+          "#c69f46",
+          "#e5c787",
+          "#ffecc1"
+        ]
+      },
+      "level-green-tint": {
+        "role": "tertiary",
+        "displayName": "Tinte de nivel verde",
+        "canonical": "oklch(94.7% 0.026 154)",
+        "tonalRamp": [
+          "#080c09",
+          "#1e2621",
+          "#38433b",
+          "#546258",
+          "#76857a",
+          "#9ba89f",
+          "#c3cec6",
+          "#e9f1eb"
+        ]
+      },
+      "level-green-ink": {
+        "role": "tertiary",
+        "displayName": "Tinta de nivel verde",
+        "canonical": "oklch(37.0% 0.093 151)",
+        "tonalRamp": [
+          "#010f04",
+          "#0c2b15",
+          "#204a2c",
+          "#366b44",
+          "#588f65",
+          "#84b28d",
+          "#b1d5b8",
+          "#ddf6e2"
+        ]
+      },
+      "level-none-tint": {
+        "role": "tertiary",
+        "displayName": "Tinte sin datos",
+        "canonical": "oklch(94.2% 0.006 154)",
+        "tonalRamp": [
+          "#090c0a",
+          "#222523",
+          "#3d413e",
+          "#5b5f5c",
+          "#7e817f",
+          "#a2a6a3",
+          "#c8ccc9",
+          "#ecf0ed"
+        ]
+      },
+      "level-none-ink": {
+        "role": "tertiary",
+        "displayName": "Tinta sin datos",
+        "canonical": "oklch(45.4% 0.021 158)",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2622",
+          "#39423d",
+          "#55615a",
+          "#77847c",
+          "#9da8a1",
+          "#c4cdc7",
+          "#eaf0ec"
+        ]
+      },
+      "bar-red": {
+        "role": "tertiary",
+        "displayName": "Barra roja",
+        "canonical": "oklch(71.2% 0.139 27)",
+        "tonalRamp": [
+          "#1d0101",
+          "#440e0c",
+          "#6d241e",
+          "#983b34",
+          "#c25e54",
+          "#e08a7f",
+          "#fcb7ad",
+          "#ffe1da"
+        ]
+      },
+      "bar-red-ink": {
+        "role": "tertiary",
+        "displayName": "Cifra de barra roja",
+        "canonical": "oklch(24.0% 0.080 30)",
+        "tonalRamp": [
+          "#170604",
+          "#381b16",
+          "#5c332c",
+          "#824d45",
+          "#a86f65",
+          "#c8978e",
+          "#e8c0b8",
+          "#ffe7e2"
+        ]
+      },
+      "bar-yellow-ink": {
+        "role": "tertiary",
+        "displayName": "Cifra de barra amarilla",
+        "canonical": "oklch(29.6% 0.061 86)",
+        "tonalRamp": [
+          "#100a02",
+          "#2c230e",
+          "#4a3e22",
+          "#6b5c39",
+          "#8f7e59",
+          "#b2a384",
+          "#d5c9b1",
+          "#f6eedd"
+        ]
+      },
+      "bar-green": {
+        "role": "tertiary",
+        "displayName": "Barra verde",
+        "canonical": "oklch(75.7% 0.148 151)",
+        "tonalRamp": [
+          "#001101",
+          "#002f0a",
+          "#004f1d",
+          "#007232",
+          "#309753",
+          "#6cb97f",
+          "#a1dbae",
+          "#d3fbda"
+        ]
+      },
+      "bar-green-ink": {
+        "role": "tertiary",
+        "displayName": "Cifra de barra verde",
+        "canonical": "oklch(29.5% 0.070 152)",
+        "tonalRamp": [
+          "#030e06",
+          "#132a1a",
+          "#294832",
+          "#41684c",
+          "#638c6d",
+          "#8caf94",
+          "#b8d3be",
+          "#e1f4e5"
+        ]
+      },
+      "bar-none": {
+        "role": "tertiary",
+        "displayName": "Barra sin datos",
+        "canonical": "oklch(91.6% 0.008 157)",
+        "tonalRamp": [
+          "#080c0a",
+          "#212522",
+          "#3c413e",
+          "#5a5f5c",
+          "#7c827e",
+          "#a1a6a2",
+          "#c6ccc8",
+          "#eaf0ec"
+        ]
+      },
+      "bar-none-ink": {
+        "role": "tertiary",
+        "displayName": "Cifra de barra sin datos",
+        "canonical": "oklch(42.5% 0.020 156)",
+        "tonalRamp": [
+          "#090c0a",
+          "#202622",
+          "#3a423c",
+          "#566159",
+          "#78847c",
+          "#9da8a1",
+          "#c5cdc7",
+          "#eaf0ec"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "seal-name": {
+        "displayName": "Sello",
+        "purpose": "«SIMÓN BOLÍVAR» en la firma de la cabecera; solo el nombre de la universidad."
+      },
+      "seal-spaced": {
+        "displayName": "Sello repartido",
+        "purpose": "«UNIVERSIDAD», cada letra repartida al ancho de la línea siguiente."
+      },
+      "seal-access": {
+        "displayName": "Sello de acceso",
+        "purpose": "Nombre de la universidad en la cabecera HTML de la entrada (celular)."
+      },
+      "official-line": {
+        "displayName": "Línea oficial",
+        "purpose": "«BARRANQUILLA Y CÚCUTA – COLOMBIA | VIGILADA MINEDUCACIÓN» bajo el sello."
+      },
+      "project-lockup": {
+        "displayName": "Firma del proyecto",
+        "purpose": "«ALERTAS DE» (400) / «RIESGO USB» (700) en mayúsculas."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h1 de la franja de página, en verde profundo."
+      },
+      "headline-card": {
+        "displayName": "Headline fuera de franja",
+        "purpose": "h1 global cuando no hay franja."
+      },
+      "figure-total": {
+        "displayName": "Cifra total",
+        "purpose": "Total del resumen por nivel."
+      },
+      "figure": {
+        "displayName": "Cifra",
+        "purpose": "Cifra por nivel en la leyenda y filas de cifras."
+      },
+      "portal-title": {
+        "displayName": "Título de portal",
+        "purpose": "«Iniciar sesión», en oliva y peso regular."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h2 de tarjeta."
+      },
+      "context": {
+        "displayName": "Contexto",
+        "purpose": "«Programa X · periodo Y» bajo el h1."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido; párrafos a 1.6, máximo 75 ch."
+      },
+      "table": {
+        "displayName": "Tabla",
+        "purpose": "Celdas de tabla con cifras tabulares."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de campo y botones."
+      },
+      "table-head": {
+        "displayName": "Cabecera de tabla",
+        "purpose": "Cabecera de tabla en verde profundo sobre verde lavado."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Etiquetas de nivel y de estado."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Pie, ayudas y notas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(16 36 24 / .05), 0 10px 28px -16px rgb(16 36 24 / .22)",
+        "purpose": "Sombra de reposo de todas las tarjetas de la aplicación; acompaña al filete salvia."
+      },
+      {
+        "name": "header-scroll",
+        "value": "0 8px 18px -12px rgb(16 36 24 / .45)",
+        "purpose": "Cabecera fija cuando el contenido pasa por debajo (animación ligada al scroll, 0 a 48 px)."
+      },
+      {
+        "name": "portal-card",
+        "value": "0 2px 4px rgb(16 36 24 / .08), 0 24px 48px -20px rgb(16 36 24 / .38)",
+        "purpose": "Solo la tarjeta de acceso, con filete #d9dedb de 1 px."
+      },
+      {
+        "name": "portal-field-focus",
+        "value": "0 0 0 .2rem rgb(0 123 255 / .25)",
+        "purpose": "Halo de foco de los campos de acceso, copiado del portal estudiantil; borde #80bdff, autocompletado #e8f0fe."
+      }
+    ],
+    "motion": [
+      {
+        "name": "curva",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Curva de salida de toda entrada y revelación."
+      },
+      {
+        "name": "page-enter",
+        "value": "opacity 0 y translate 0 10px a reposo, .4s curva; salida: fundido .14s ease-out",
+        "purpose": "Transición entre documentos (@view-transition navigation: auto). La cabecera no se anima."
+      },
+      {
+        "name": "menu-indicator",
+        "value": "view-transition-group(menu-indicador) .45s curva",
+        "purpose": "El indicador blanco del menú se desliza al acceso de la página nueva."
+      },
+      {
+        "name": "level-bar-reveal",
+        "value": "clip-path inset(0 100% 0 0) a inset(0), .9s curva; retraso min(fila, 12) * 30ms + 160ms (la grande 60ms)",
+        "purpose": "Las barras de nivel se revelan de izquierda a derecha, en cascada por fila."
+      },
+      {
+        "name": "access-entrance",
+        "value": "translateY(16px) a 0, .7s curva",
+        "purpose": "Entrada de la tarjeta de acceso."
+      },
+      {
+        "name": "state-quick",
+        "value": ".15s ease-out (filas .12s)",
+        "purpose": "Color, borde y fondo de botones, campos, accesos y zona de arrastre."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Anula transición entre documentos, revelación de barras, entrada del acceso, transiciones de estado y desplazamientos de iconos; la sombra de la cabecera ligada al scroll se conserva."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "app-account-icon",
+        "value": "900px"
+      },
+      {
+        "name": "app-account-initial",
+        "value": "800px"
+      },
+      {
+        "name": "admin-stack",
+        "value": "760px"
+      },
+      {
+        "name": "app-sm",
+        "value": "700px"
+      },
+      {
+        "name": "signature-compact",
+        "value": "640px"
+      },
+      {
+        "name": "portal-sm",
+        "value": "520px"
+      },
+      {
+        "name": "account-min",
+        "value": "440px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de cada pantalla.",
+      "html": "<button class=\"ds-btn ds-pri\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 15V4\"/><path d=\"m7.5 8.5 4.5-4.5 4.5 4.5\"/><path d=\"M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3\"/></svg>Importar reportes</button>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:6px;font:600 15px/1.2 'Source Sans 3','Segoe UI',Arial,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-btn:active{translate:0 1px}.ds-btn:focus-visible{outline:2px solid var(--usb-green);outline-offset:3px}.ds-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-pri{background:var(--usb-green);color:#fff}.ds-pri:hover{background:var(--usb-green-dark)}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternativa: filtrar, cancelar, volver. Blanco con borde firme.",
+      "html": "<button class=\"ds-btn ds-sec\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 5.5h16l-6.2 7.3v5.4l-3.6 2.3v-7.7Z\"/></svg>Cambiar</button>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:6px;font:600 15px/1.2 'Source Sans 3','Segoe UI',Arial,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-btn:active{translate:0 1px}.ds-btn:focus-visible{outline:2px solid var(--usb-green);outline-offset:3px}.ds-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-sec{border-color:var(--border-strong);background:#fff;color:var(--usb-green-dark)}.ds-sec:hover{border-color:#8fb59b;background:var(--usb-green-soft)}"
+    },
+    {
+      "name": "Botón destructivo",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Eliminar registros: rojo de contorno.",
+      "html": "<button class=\"ds-btn ds-dan\">Eliminar</button>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid transparent;border-radius:6px;font:600 15px/1.2 'Source Sans 3','Segoe UI',Arial,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-btn:active{translate:0 1px}.ds-btn:focus-visible{outline:2px solid var(--usb-green);outline-offset:3px}.ds-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-dan{border-color:#e3b4b4;background:#fff;color:#a83434}.ds-dan:hover{border-color:#a83434;background:#fceeee}"
+    },
+    {
+      "name": "Selector con chevrón",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Campo y select de la aplicación: borde firme, foco verde de 2 px, chevrón SVG propio.",
+      "html": "<label class=\"ds-lbl\" for=\"ds-p\">Periodo</label><select id=\"ds-p\" class=\"ds-sel\"><option>2026-2</option><option>2026-1</option></select>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-lbl{display:block;margin:0 0 6px;font-size:15px;font-weight:600}.ds-sel{appearance:none;width:100%;max-width:280px;min-height:44px;padding:10px 40px 10px 12px;border:1px solid var(--border-strong);border-radius:6px;background:#fff url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566a5e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 9.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E\") no-repeat right 12px center/18px;color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s ease-out}.ds-sel:hover{border-color:#7d9184}.ds-sel:focus{outline:2px solid var(--usb-green);outline-offset:2px}"
+    },
+    {
+      "name": "Etiquetas de nivel",
+      "kind": "chip",
+      "refersTo": "level-chip-red",
+      "description": "Nivel de riesgo: tinte claro, tinta oscura, punto saturado y siempre el nombre.",
+      "html": "<span class=\"ds-nivel ds-rojo\">Atención prioritaria</span> <span class=\"ds-nivel ds-amarillo\">Requiere atención</span> <span class=\"ds-nivel ds-verde\">Bajo / normal</span> <span class=\"ds-nivel ds-sin\">Sin datos</span>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-nivel{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 8px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.5;white-space:nowrap}.ds-nivel::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--punto)}.ds-rojo{--punto:var(--riesgo-rojo);background:#fbe4e1;color:#7b1c14}.ds-amarillo{--punto:#d9a514;background:#fdf1c9;color:#5c4300}.ds-verde{--punto:var(--riesgo-verde);background:#e1f3e6;color:#0b4d24}.ds-sin{--punto:var(--riesgo-gris);background:#e9edea;color:#4d5a52}"
+    },
+    {
+      "name": "Franja con resumen por nivel",
+      "kind": "custom",
+      "refersTo": "page-band",
+      "description": "Franja verde lavada bajo el menú: migas, h1, contexto y el resumen (total, barra grande, leyenda con filetes).",
+      "html": "<section class=\"ds-banda\"><nav class=\"ds-migas\"><a href=\"#\">Inicio</a><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9.5 5.5 6.5 6.5-6.5 6.5\"/></svg><span>Mapa de riesgo</span></nav><h1>Mapa de riesgo</h1><p class=\"ds-ctx\">Programa <strong>Ingeniería de Sistemas</strong> · periodo <strong>2026-2</strong></p><p class=\"ds-tot\"><strong>120</strong> estudiantes analizados</p><div class=\"ds-barra\" role=\"img\" aria-label=\"18 atención prioritaria, 34 requiere atención, 68 bajo / normal\"><span class=\"r\" style=\"flex:18\">18</span><span class=\"a\" style=\"flex:34\">34</span><span class=\"v\" style=\"flex:68\">68</span></div><ul class=\"ds-ley\"><li style=\"--punto:var(--riesgo-rojo)\"><strong>18</strong><small>15 %</small><span>atención prioritaria</span></li><li style=\"--punto:var(--riesgo-amarillo)\"><strong>34</strong><small>28 %</small><span>requiere atención</span></li><li style=\"--punto:var(--riesgo-verde)\"><strong>68</strong><small>57 %</small><span>bajo / normal</span></li></ul></section>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-barra{display:flex;gap:2px;min-width:180px;height:24px;overflow:hidden;border-radius:6px;background:#fff;animation:ds-rev .9s var(--curva) both}.ds-barra span{display:flex;align-items:center;justify-content:center;min-width:24px;font-size:12px;font-weight:700}.ds-barra .r{background:#ec7d71;color:#3d0a05}.ds-barra .a{background:#f2c230;color:#3a2a00}.ds-barra .v{background:#5fca7e;color:#08361a}.ds-barra .s{background:#dfe5e1;color:#46524a}@keyframes ds-rev{from{clip-path:inset(0 100% 0 0 round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}@media (prefers-reduced-motion:reduce){.ds-barra{animation:none}}.ds-banda{padding:22px 24px 26px;border-bottom:1px solid var(--border);background:var(--usb-green-soft)}.ds-migas{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:15px;color:var(--muted)}.ds-migas svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-migas a{color:var(--usb-green-dark);font-weight:600;text-decoration:none}.ds-migas a:hover{text-decoration:underline}.ds-banda h1{margin:0;color:var(--usb-green-dark);font-size:32px;font-weight:700;line-height:1.15}.ds-ctx{margin:6px 0 0;color:var(--muted);font-size:17px;line-height:1.5}.ds-ctx strong{color:var(--text)}.ds-tot{margin:22px 0 10px;color:var(--muted);font-size:17px}.ds-tot strong{margin-right:4px;color:var(--text);font-size:32px;line-height:1;font-variant-numeric:tabular-nums}.ds-banda .ds-barra{height:36px;border-radius:8px;animation-delay:60ms}.ds-banda .ds-barra span{font-size:15px}.ds-ley{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:14px 0 0;padding:0;list-style:none}.ds-ley li{display:grid;grid-template-areas:'p c pct' '. t t';grid-template-columns:10px auto 1fr;align-items:baseline;column-gap:8px;padding:0 18px;border-left:1px solid #c9ddcf}.ds-ley li:first-child{padding-left:0;border-left:0}.ds-ley li::before{content:'';grid-area:p;align-self:center;width:10px;height:10px;border-radius:50%;background:var(--punto)}.ds-ley strong{grid-area:c;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.ds-ley small{grid-area:pct;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.ds-ley span{grid-area:t;color:var(--muted);font-size:15px}"
+    },
+    {
+      "name": "Tabla con barras por fila",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Cabecera verde lavada con esquinas superiores redondeadas, cifras tabulares a la derecha, barra de niveles por fila en cascada.",
+      "html": "<table class=\"ds-tab\"><thead><tr><th>Semestre</th><th class=\"num\">Matrículas</th><th>Niveles</th></tr></thead><tbody><tr><th scope=\"row\"><a href=\"#\">Primer semestre</a></th><td class=\"num\">42</td><td><div class=\"ds-barra\" style=\"animation-delay:190ms\"><span class=\"r\" style=\"flex:6\">6</span><span class=\"a\" style=\"flex:12\">12</span><span class=\"v\" style=\"flex:24\">24</span></div></td></tr><tr><th scope=\"row\"><a href=\"#\">Segundo semestre</a></th><td class=\"num\">38</td><td><div class=\"ds-barra\" style=\"animation-delay:220ms\"><span class=\"r\" style=\"flex:3\">3</span><span class=\"a\" style=\"flex:9\">9</span><span class=\"v\" style=\"flex:26\">26</span></div></td></tr></tbody></table>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-barra{display:flex;gap:2px;min-width:180px;height:24px;overflow:hidden;border-radius:6px;background:#fff;animation:ds-rev .9s var(--curva) both}.ds-barra span{display:flex;align-items:center;justify-content:center;min-width:24px;font-size:12px;font-weight:700}.ds-barra .r{background:#ec7d71;color:#3d0a05}.ds-barra .a{background:#f2c230;color:#3a2a00}.ds-barra .v{background:#5fca7e;color:#08361a}.ds-barra .s{background:#dfe5e1;color:#46524a}@keyframes ds-rev{from{clip-path:inset(0 100% 0 0 round 6px)}to{clip-path:inset(0 0 0 0 round 6px)}}@media (prefers-reduced-motion:reduce){.ds-barra{animation:none}}.ds-tab{width:100%;border-collapse:separate;border-spacing:0;font-size:15px;font-variant-numeric:tabular-nums}.ds-tab th,.ds-tab td{padding:11px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}.ds-tab thead th{border-bottom-color:#c4dccb;background:var(--usb-green-soft);color:var(--usb-green-dark);font-size:14px;font-weight:600}.ds-tab thead th:first-child{border-top-left-radius:8px}.ds-tab thead th:last-child{border-top-right-radius:8px}.ds-tab tbody tr{transition:background-color .12s ease-out}.ds-tab tbody tr:hover{background:#f6faf7}.ds-tab tbody tr:last-child>*{border-bottom:0}.ds-tab .num{text-align:right}.ds-tab th[scope=row]{font-weight:600}.ds-tab a{color:var(--usb-green-dark);text-decoration:none}.ds-tab a:hover{text-decoration:underline}"
+    },
+    {
+      "name": "Cabecera de la aplicación",
+      "kind": "nav",
+      "refersTo": "menu",
+      "description": "Firma blanca (sello, línea oficial, proyecto con franja de riesgo) y menú verde profundo con indicador blanco.",
+      "html": "<header class=\"ds-cab\"><div class=\"ds-firma\"><span class=\"ds-uni\"><span class=\"l1\"><span>U</span><span>N</span><span>I</span><span>V</span><span>E</span><span>R</span><span>S</span><span>I</span><span>D</span><span>A</span><span>D</span></span><span class=\"l2\">Simón Bolívar</span><span class=\"sede\"><span>Barranquilla y Cúcuta – Colombia</span><i></i><span>Vigilada Mineducación</span></span></span><span class=\"sep\"></span><span class=\"ds-pro\"><span>Alertas de</span><b>Riesgo USB</b><span class=\"fr\"><i></i><i></i><i></i></span></span></div><nav class=\"ds-menu\"><a href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.5 10.5 12 3.5l8.5 7\"/><path d=\"M5.5 9v11h13V9\"/><path d=\"M10 20v-6h4v6\"/></svg>Inicio</a><a href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m3 6 6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5Z\"/><path d=\"M9 3.5V18\"/><path d=\"M15 6v14.5\"/></svg>Mapa de riesgo<span class=\"ind\"></span></a><a href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.5 6h17\"/><path d=\"M6.5 12h11\"/><path d=\"M9.5 18h5\"/></svg>Priorización</a></nav></header>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-cab{background:#fff}.ds-firma{display:flex;align-items:center;min-height:70px;padding:7px 24px}.ds-uni{display:flex;flex-direction:column;color:var(--usb-green);font-family:Cinzel,'Times New Roman',serif;font-weight:700;line-height:1;text-transform:uppercase}.ds-uni .l1{display:flex;justify-content:space-between;font-size:18px;line-height:.9}.ds-uni .l2{margin-top:2px;font-size:27px;white-space:nowrap}.ds-uni .sede{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:4px;color:#1b211d;font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;font-size:7.6px;font-weight:600;line-height:1.2;white-space:nowrap}.ds-uni .sede i{width:1px;height:9px;background:currentColor}.sep{align-self:stretch;width:1px;margin:2px 18px;background:#1b211d}.ds-pro{display:flex;flex-direction:column;color:#1b211d;font-size:20px;line-height:1.04;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}.ds-pro .fr{display:flex;height:5px;margin-top:6px}.ds-pro .fr i{flex:1}.ds-pro .fr i:nth-child(1){background:var(--riesgo-verde)}.ds-pro .fr i:nth-child(2){background:var(--riesgo-amarillo)}.ds-pro .fr i:nth-child(3){background:var(--riesgo-rojo)}.ds-menu{display:flex;gap:2px;padding:0 8px;background:var(--usb-green-dark)}.ds-menu a{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;color:#d7e9dd;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}.ds-menu a:hover{background:rgb(255 255 255/.08);color:#fff}.ds-menu a[aria-current=page]{background:rgb(0 0 0/.16);color:#fff}.ds-menu a:focus-visible{outline:2px solid #fff;outline-offset:-4px}.ds-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-menu .ind{position:absolute;right:16px;bottom:0;left:16px;height:3px;border-radius:3px 3px 0 0;background:#fff}"
+    },
+    {
+      "name": "Avisos",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Confirmación, error y aviso en pares de tinte y tinta.",
+      "html": "<div class=\"ds-note\" role=\"status\">Reportes guardados.</div><div class=\"ds-note ds-err\" role=\"alert\">Correo o contraseña incorrectos.</div><div class=\"ds-note ds-warn\" role=\"status\">3 avisos en la importación.</div>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-note{margin:0 0 12px;padding:14px 18px;border:1px solid #9cc9aa;border-radius:8px;background:#e5f3e9;color:var(--text)}.ds-err{border-color:#e3b4b4;background:#fceeee;color:#7b2020}.ds-warn{border-color:#e6c46a;background:#fff8e6;color:#5c4300}"
+    },
+    {
+      "name": "Tarjeta de portal institucional",
+      "kind": "custom",
+      "refersTo": "portal-card",
+      "description": "La entrada: tres bandas (cabecera verde portal, cuerpo blanco con título oliva y foco azul del portal, pie negro).",
+      "html": "<section class=\"ds-portal\"><header class=\"ds-ph\"><p class=\"ds-un\"><span class=\"l1\">Universidad</span><span class=\"l2\">Simón Bolívar</span></p></header><div class=\"ds-pb\"><h1>Iniciar sesión</h1><label for=\"ds-c\">Correo institucional</label><input id=\"ds-c\" type=\"email\"><button class=\"ds-go\">Ingresar</button></div><footer class=\"ds-pf\">Todos los derechos reservados © Universidad Simón Bolívar - 2026</footer></section>",
+      "css": ":host{--usb-green:#008334;--usb-green-dark:#005d26;--usb-green-soft:#edf7f0;--text:#1d2e24;--muted:#566a5e;--border:#d6e4da;--border-strong:#aabeb0;--surface:#fff;--riesgo-rojo:#e2483b;--riesgo-amarillo:#f2c230;--riesgo-verde:#3cc165;--riesgo-gris:#9aa79f;--curva:cubic-bezier(.16,1,.3,1);font-family:'Source Sans 3','Segoe UI',Arial,sans-serif;color:var(--text);font-size:16px}.ds-portal{max-width:480px;overflow:hidden;border:1px solid #d9dedb;border-radius:4px;background:#fff;box-shadow:0 2px 4px rgb(16 36 24/.08),0 24px 48px -20px rgb(16 36 24/.38)}.ds-ph{display:flex;justify-content:center;padding:32px 24px;background:#0a5a2b;color:#fff}.ds-un{display:flex;flex-direction:column;margin:0;font-family:Cinzel,'Times New Roman',serif;font-weight:600;line-height:1;text-transform:uppercase}.ds-un .l1{margin-right:-.26em;font-size:17px;letter-spacing:.26em}.ds-un .l2{margin-top:4px;font-size:21px;letter-spacing:.03em}.ds-pb{padding:30px 36px 28px}.ds-pb h1{margin:0 0 22px;color:#4f6b33;font-size:22px;font-weight:400;text-align:center}.ds-pb label{display:block;margin:0 0 7px;font-size:15px;font-weight:700}.ds-pb input{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #7d9184;border-radius:4px;font:inherit;transition:border-color .15s ease-out,box-shadow .15s ease-out}.ds-pb input:hover{border-color:#536a5c}.ds-pb input:focus{border-color:#80bdff;outline:2px solid transparent;box-shadow:0 0 0 .2rem rgb(0 123 255/.25)}.ds-go{width:100%;min-height:44px;margin-top:18px;border:0;border-radius:4px;background:var(--usb-green);color:#fff;font:600 16px 'Source Sans 3','Segoe UI',Arial,sans-serif;cursor:pointer;transition:background-color .15s ease-out}.ds-go:hover{background:var(--usb-green-dark)}.ds-go:focus-visible{outline:2px solid var(--usb-green);outline-offset:3px}.ds-pf{padding:22px 20px 16px;background:#0b0c0c;color:#b4bbb7;font-size:13px;text-align:center}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Portal Unisimón, edición cuidada",
+    "overview": "**Creative North Star: \"Portal Unisimón, edición cuidada\"**\n\nLa aplicación se presenta como una plataforma oficial más de la Universidad Simón Bolívar, sede Cúcuta, con la disciplina de un buen tablero de datos. Todo el color de marca sale del verde del logo; la superficie de trabajo es sobria (lienzo gris verdoso, tarjetas blancas con filete salvia) y la letra es Source Sans 3, servida desde el proyecto, con cifras tabulares en las tablas. La interfaz ordena datos para que las personas decidan a quién revisar; no decora. Rechaza el panel SaaS de menú lateral, las tarjetas de indicadores y las donas.\n\nCada pantalla se lee igual: cabecera fija con la firma institucional y el menú verde profundo; debajo, una franja verde lavada de ancho completo que dice dónde se está (migas, título, «Programa X · periodo Y», acciones y filtros a la derecha) y, en las vistas de riesgo, cuántos estudiantes hay por nivel con una barra apilada grande y su leyenda; luego la columna de 1240 px con las tablas en tarjetas blancas. El nivel de riesgo es el único color fuerte del contenido: tinte con punto saturado en las etiquetas, rellenos firmes con cifra en tinta oscura en las barras.\n\nEl inicio de sesión es la entrada institucional y se aparta a propósito de la carcasa: una tarjeta de tres bandas al estilo del portal estudiantil de la sede (banner del usuario, cuerpo blanco con título oliva, pie negro). El movimiento es uno solo y breve: al navegar la cabecera queda quieta, el indicador blanco del menú se desliza a la pestaña nueva y la página sube 10 px; las barras de nivel se revelan de izquierda a derecha en cascada. Todo funciona sin internet: fuentes propias, iconos SVG en línea, ningún recurso externo.",
+    "keyCharacteristics": [
+      "Un solo tono de marca (verde del logo) con su versión profunda para el menú, títulos, enlaces y hover.",
+      "Franja de página verde lavada bajo el menú: identidad de cada pantalla y resumen por nivel separado por filetes, nunca tarjetas de indicadores.",
+      "Source Sans 3 para todo el trabajo, con cifras tabulares; Cinzel solo para el nombre de la universidad.",
+      "Niveles de riesgo siempre con texto: tinte claro, tinta oscura y punto saturado en las etiquetas; rellenos firmes con cifra oscura en las barras.",
+      "Iconos SVG de trazo de 1,7 px que heredan el color del texto; nunca glifos ni fuentes de iconos.",
+      "Movimiento corto al navegar y al revelar barras, anulado por completo con movimiento reducido."
+    ],
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "El único color de marca es el verde del logo y sus derivados. Todo lo demás es neutro teñido de verde, un nivel de riesgo o un estado semántico.",
+        "section": "colors"
+      },
+      {
+        "name": "The Portal Exception Rule",
+        "body": "El verde portal, el oliva, el azul de foco del portal y el negro del pie pertenecen solo a la tarjeta de acceso. No migran a la carcasa de la aplicación.",
+        "section": "colors"
+      },
+      {
+        "name": "The Pair Rule",
+        "body": "Un estado o un nivel se expresa con su tinte de fondo y su tinta oscura juntos; el color saturado queda para el punto, la franja y el relleno de barra, nunca como texto sobre blanco.",
+        "section": "colors"
+      },
+      {
+        "name": "The Risk Stripe Rule",
+        "body": "La franja de tres colores (verde, amarillo, rojo) va solo en la firma del proyecto, en la cabecera y en la entrada. Sus colores significan niveles de riesgo; fuera de la firma solo aparecen como dato (etiqueta, leyenda, barra).",
+        "section": "colors"
+      },
+      {
+        "name": "The Seal Rule",
+        "body": "Cinzel se usa solo para el nombre de la universidad: en verde Unisimón en la firma de la cabecera y en blanco en la cabecera de acceso. Nunca para títulos de pantalla, botones, datos ni el nombre del proyecto.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Toda cifra que se compara (tablas, totales, leyendas, puntos de explicación) va con cifras tabulares, y en tabla se alinea a la derecha.",
+        "section": "typography"
+      },
+      {
+        "name": "The Band Rule",
+        "body": "Cada pantalla se presenta en su franja: migas, título, contexto y acciones. El resumen por nivel se lee como total, barra y leyenda separados por filetes de 1 px, nunca como tarjetas de indicadores.",
+        "section": "layout"
+      },
+      {
+        "name": "The Border First Rule",
+        "body": "Un contenedor se define primero por su filete salvia de 1 px; la sombra solo acompaña y nunca lo sustituye dentro de la aplicación.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar el verde Unisimón para la acción principal y el verde profundo para el menú, títulos, enlaces y hover.",
+      "Do abrir cada pantalla con su franja verde lavada: migas, h1 de 32 px, «Programa X · periodo Y» y acciones o filtros a la derecha.",
+      "Do resumir los niveles con total, barra apilada y leyenda separada por filetes de 1 px.",
+      "Do mostrar el nivel siempre con su nombre: etiqueta de tinte, tinta oscura y punto saturado; barra con relleno firme y cifra en tinta oscura.",
+      "Do usar cifras tabulares en toda tabla y alinear los números a la derecha.",
+      "Do construir el contenido con tarjetas blancas de 12 px, filete salvia y la sombra de tarjeta, dentro de la columna de 1240 px.",
+      "Do expresar los estados con su par de tinte y tinta y anunciarlos con `role=\"alert\"` o `role=\"status\"`.",
+      "Do dibujar los iconos como SVG en línea de trazo 1,7 px con `currentColor`, ocultos a lectores de pantalla.",
+      "Do dar a todo control 44 px de alto mínimo y el anillo de foco verde de 2 px.",
+      "Do mantener la firma de la cabecera tal cual el banner institucional, con la línea oficial original y los tamaños de Aula Extendida; bajo 640 px, logo y nombre del proyecto.",
+      "Do apilar las filas de las tablas de casos en celular (código y nivel, nombre y puntaje, motivos) y ocultar las columnas secundarias.",
+      "Do anular todo el movimiento con `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "Don't resumir con tarjetas de indicadores, donas ni un menú lateral de panel.",
+      "Don't llevar el verde portal, el oliva, el azul de foco del portal ni el negro del pie a la carcasa de la aplicación; son de la entrada.",
+      "Don't usar Cinzel fuera del nombre de la universidad.",
+      "Don't usar la franja de riesgo fuera de la firma del proyecto (entrada y cabecera): sus tres colores significan niveles, no son adorno.",
+      "Don't poner un color de nivel como texto sobre blanco ni dejar un nivel expresado solo con color.",
+      "Don't enlazar un portal sin URL confirmada; se muestra como texto apagado.",
+      "Don't cargar fuentes ni recursos desde internet: la aplicación debe funcionar sin conexión.",
+      "Don't usar fotografías de la sede ni inventar imágenes institucionales.",
+      "Don't mostrar nombres, correos ni códigos de estudiantes reales en material público.",
+      "Don't usar fuentes de iconos, emoji ni glifos de texto como iconos."
+    ]
+  }
+}

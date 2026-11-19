@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icono %}
+{% block banda %}
+<div class="banda-cabeza">
+  <div class="banda-titulo"><h1>Mapa de riesgo académico</h1></div>
+</div>
+{% endblock %}
+{% block contenido %}
+<section class="card estado-vacio">
+  {{ icono('alerta', 'estado-icono') }}
+  <p>No se pudo cargar la información. Revisa el aviso de arriba e inténtalo de nuevo.</p>
+  <a class="button" href="{{ url_for('riesgo.programa') }}">{{ icono('reintentar') }}Reintentar</a>
+</section>
+{% endblock %}

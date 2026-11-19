@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "riesgo/_macros.html" as r %}
+{% from "_ui.html" import icono %}
+{% block banda %}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Mapa de riesgo académico</h1>
+    {{ r.contexto(ctx) }}
+  </div>
+  <div class="banda-acciones">
+    {{ r.filtros(ctx) }}
+    {% if ctx.evaluadas %}
+    <form class="filtros buscar" method="get" action="{{ url_for('riesgo.buscar') }}" role="search">
+      {% for nombre, valor in ctx.filtros.items() %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+      <div>
+        <label for="codigo">Buscar estudiante por código</label>
+        <input id="codigo" name="codigo" inputmode="numeric" autocomplete="off" required>
+      </div>
+      <button type="submit">{{ icono('buscar') }}Buscar</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% if ctx.programa and ctx.periodo and ctx.evaluadas %}
+  {{ r.resumen(distribucion, 'estudiantes analizados') }}
+  <p class="banda-nota">Nivel global de cada estudiante en el periodo, a partir de sus {{ matriculas.total }} matrículas.</p>
+{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{% if not ctx.programa or not ctx.periodo %}
+  <p class="notice">{% if usuario.rol == 'docente' %}Todavía no hay {{ 'grupos tuyos' if not ctx.programa else 'periodos' }} registrados. El
+    administrador debe crear tus grupos; luego importa sus reportes.{% else %}Todavía no hay {{ 'programas' if not ctx.programa else 'periodos' }}
+    registrados. El administrador debe crear el catálogo y los docentes importar los reportes de sus grupos.{% endif %}</p>
+{% elif not ctx.evaluadas %}
+  <p class="notice">Este programa no tiene matrículas en el periodo. Los estudiantes aparecen cuando se importan
+    los reportes de notas o de inasistencia de sus grupos.</p>
+{% else %}
+<section class="card">
+  <div class="card-cabeza">
+    <h2>Mapa por semestre</h2>
+    <p class="muted">Cada barra reparte las matrículas del semestre por nivel de riesgo. Abre un semestre para ver sus asignaturas.</p>
+  </div>
+  <div class="tablewrap">
+    <table class="mapa">
+      <thead><tr><th scope="col">Semestre</th><th scope="col" class="num sec">Asignaturas</th><th scope="col" class="num sec">Matrículas</th>
+        <th scope="col" class="num sec">Prioritaria</th><th scope="col" class="num sec">Atención</th><th scope="col" class="num sec">Normal</th>
+        <th scope="col" class="columna-barra">Distribución</th></tr></thead>
+      <tbody>
+        {% for s in semestres %}
+        <tr>
+          <th scope="row"><a href="{{ url_for('riesgo.semestre', numero=s.semestre, **ctx.filtros) }}">Semestre {{ s.semestre }}</a></th>
+          <td class="num sec">{{ s.asignaturas }}</td><td class="num sec">{{ s.total }}</td>
+          <td class="num sec">{{ s.rojo }}</td><td class="num sec">{{ s.amarillo }}</td><td class="num sec">{{ s.verde }}</td>
+          <td class="columna-barra">{{ r.barra(s, fila=loop.index) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-cabeza">
+    <h2>Casos para revisar primero</h2>
+    <a class="button secondary" href="{{ url_for('riesgo.priorizacion', **ctx.filtros) }}">{{ icono('priorizacion') }}Ver la cola de priorización completa</a>
+  </div>
+  <div class="tablewrap">
+    <table class="tabla-casos">
+      <thead><tr><th scope="col">Código</th><th scope="col">Estudiante</th><th scope="col" class="num">Puntaje global</th>
+        <th scope="col">Nivel</th><th scope="col" class="num sec">Asignaturas en rojo</th><th scope="col" class="num sec">En amarillo</th></tr></thead>
+      <tbody>
+        {% for e in prioritarios %}
+        <tr>
+          <td class="c-codigo"><a href="{{ url_for('riesgo.estudiante', codigo=e.cod_estudiante, **ctx.filtros) }}">{{ e.cod_estudiante }}</a></td>
+          <td class="nombre">{{ e.estudiante }}</td><td class="num c-puntaje"><strong>{{ '—' if e.sin_datos else e.puntaje }}</strong></td>
+          <td class="c-nivel">{{ r.nivel(e.color, e.nivel) }}</td><td class="num sec">{{ e.rojas }}</td><td class="num sec">{{ e.amarillas }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+<p class="nota-uso">Los niveles son indicadores internos para ordenar la revisión. No son diagnósticos, sanciones
+  ni predicciones de deserción: la decisión es de la Dirección de Programa y de los docentes.</p>
+{% endblock %}

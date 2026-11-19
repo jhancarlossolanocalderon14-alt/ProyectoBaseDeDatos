@@ -6,17 +6,31 @@ import pandas as pd
 
 from ..constants import NOTA_MAXIMA, NOTA_MINIMA
 from ..database import conectar
+from .matriculas import buscar_matricula
 
-CORTES = {"P1": "corte_1", "P2": "corte_2", "Exa": "corte_3"}
+# Columna del reporte → número de corte en la tabla calificacion.
+CORTES = {"P1": 1, "P2": 2, "Exa": 3}
 MINIMA, MAXIMA = Decimal(NOTA_MINIMA), Decimal(NOTA_MAXIMA)
 
 
 def leer_calificaciones(archivo):
-    # Admite encabezados en la primera fila y reportes con dos filas de título.
+    """Lee el Excel de calificaciones. Devuelve (registros, omitidos, ignoradas)."""
     datos = pd.read_excel(archivo, header=None, dtype=str, keep_default_na=False)
+    return interpretar_calificaciones([list(fila) for fila in datos.itertuples(index=False, name=None)])
+
+
+def interpretar_calificaciones(filas, permitir_vacio=False):
+    """Valida una tabla de calificaciones dada como lista de filas de texto.
+
+    La usan el Excel del docente y el PDF importado desde la web. Devuelve
+    (registros, omitidos, ignoradas), donde registros = [(fila, codigo, {corte: Decimal})].
+    Con permitir_vacio=True, un reporte sin ninguna nota devuelve registros vacíos en vez de error.
+    """
+    tabla = [["" if valor is None else str(valor) for valor in fila] for fila in filas]
+    # Admite encabezados en la primera fila y reportes con dos filas de título.
     encabezado = None
-    for indice in range(min(3, len(datos))):
-        nombres = [valor.strip() for valor in datos.iloc[indice]]
+    for indice in range(min(3, len(tabla))):
+        nombres = [valor.strip() for valor in tabla[indice]]
         if "Código" in nombres and any(corte in nombres for corte in CORTES):
             encabezado = indice
             break
@@ -30,7 +44,8 @@ def leer_calificaciones(archivo):
 
     # 1) Valida cada nota y guarda todas las filas, con o sin notas.
     filas = []
-    for numero, fila in enumerate(datos.iloc[encabezado + 1:].itertuples(index=False, name=None), start=encabezado + 2):
+    for numero, fila in enumerate(tabla[encabezado + 1:], start=encabezado + 2):
+        fila = fila + [""] * (len(nombres) - len(fila))
         notas = {}
         for corte in relevantes[1:]:
             valor = fila[posiciones[corte]].strip()
@@ -69,12 +84,39 @@ def leer_calificaciones(archivo):
             raise ValueError(f"El código {codigo} está repetido en el archivo (fila {numero}).")
         codigos.add(codigo.casefold())
         registros.append((numero, codigo, notas))
-    if not registros:
+    if not registros and not permitir_vacio:
         if ignoradas:
             raise ValueError(f"El archivo no contiene calificaciones para cargar: {', '.join(ignoradas)} "
                              "viene(n) en 0 para todos los estudiantes (sin calificar).")
         raise ValueError("El archivo no contiene calificaciones para cargar.")
     return registros, omitidos, ignoradas
+
+
+def guardar_calificaciones(cursor, id_grupo, registros, resumen):
+    """Guarda las notas con el cursor de una transacción abierta (sin commit).
+
+    Cada nota es una fila (matrícula, corte, nota): si ya existe ese corte se reemplaza.
+    Un corte que no viene en el archivo no se toca. Actualiza en `resumen` los contadores
+    creados y actualizados (filas de nota) y notas. El llamador comprueba los permisos
+    sobre el grupo y lo bloquea antes de llamar.
+    """
+    for numero, codigo, notas in registros:
+        id_matricula = buscar_matricula(cursor, codigo, id_grupo)
+        if id_matricula is None:
+            raise ValueError(f"El estudiante {codigo} de la fila {numero} no está vinculado al grupo.")
+        for corte, nota in notas.items():
+            cursor.execute("SELECT id_calificacion FROM calificacion WHERE id_matricula = %s AND corte = %s",
+                           (id_matricula, corte))
+            existente = cursor.fetchone()
+            if existente:
+                cursor.execute("UPDATE calificacion SET nota = %s WHERE id_calificacion = %s",
+                               (nota, existente["id_calificacion"]))
+                resumen["actualizados"] += 1
+            else:
+                cursor.execute("INSERT INTO calificacion (id_matricula, corte, nota) VALUES (%s, %s, %s)",
+                               (id_matricula, corte, nota))
+                resumen["creados"] += 1
+        resumen["notas"] += len(notas)
 
 
 def importar_calificaciones(archivo, id_usuario, id_grupo):
@@ -85,33 +127,7 @@ def importar_calificaciones(archivo, id_usuario, id_grupo):
     try:
         cursor = conexion.cursor(dictionary=True)
         obtener_grupo_docente(cursor, id_usuario, id_grupo, bloquear=True)
-        for numero, codigo, notas in registros:
-            cursor.execute("""SELECT e.id_estudiante FROM estudiante e
-                              WHERE e.cod_estudiante = %s AND EXISTS (
-                                  SELECT 1 FROM grupo_estudiante ge
-                                  WHERE ge.id_estudiante = e.id_estudiante AND ge.id_grupo = %s)""",
-                           (codigo, id_grupo))
-            estudiante = cursor.fetchone()
-            if estudiante is None:
-                raise ValueError(f"El estudiante {codigo} de la fila {numero} no está vinculado al grupo.")
-            cursor.execute("SELECT id_calificacion FROM calificacion WHERE id_estudiante = %s AND id_grupo = %s",
-                           (estudiante["id_estudiante"], id_grupo))
-            existentes = cursor.fetchall()
-            if len(existentes) > 1:
-                raise ValueError(f"El estudiante {codigo} tiene registros de calificación duplicados; "
-                                 "solicita al administrador que los revise.")
-            if existentes:
-                asignaciones = ", ".join(f"{columna} = %s" for columna in notas)
-                cursor.execute(f"UPDATE calificacion SET {asignaciones} WHERE id_calificacion = %s",
-                               (*notas.values(), existentes[0]["id_calificacion"]))
-                resumen["actualizados"] += 1
-            else:
-                columnas = ", ".join(notas)
-                parametros = ", ".join(["%s"] * (2 + len(notas)))
-                cursor.execute(f"INSERT INTO calificacion (id_estudiante, id_grupo, {columnas}) "
-                               f"VALUES ({parametros})", (estudiante["id_estudiante"], id_grupo, *notas.values()))
-                resumen["creados"] += 1
-            resumen["notas"] += len(notas)
+        guardar_calificaciones(cursor, id_grupo, registros, resumen)
         conexion.commit()
         return resumen
     except Exception:
@@ -130,7 +146,7 @@ GRUPOS_DOCENTE = """
     JOIN usuario u ON u.id_usuario = d.id_usuario
     JOIN asignatura a ON a.id_asignatura = g.id_asignatura
     JOIN periodo p ON p.id_periodo = g.id_periodo
-    WHERE u.id_usuario = %s AND u.rol = 'profesor'
+    WHERE u.id_usuario = %s AND u.rol = 'docente'
 """
 
 
@@ -166,12 +182,17 @@ def consultar_calificaciones(id_usuario, id_grupo):
     try:
         cursor = conexion.cursor(dictionary=True)
         grupo = obtener_grupo_docente(cursor, id_usuario, id_grupo)
-        cursor.execute("""SELECT e.cod_estudiante, e.nombre, c.corte_1, c.corte_2, c.corte_3
-                          FROM estudiante e
-                          LEFT JOIN calificacion c ON c.id_estudiante = e.id_estudiante AND c.id_grupo = %s
-                          WHERE EXISTS (SELECT 1 FROM grupo_estudiante ge
-                                        WHERE ge.id_estudiante = e.id_estudiante AND ge.id_grupo = %s)
-                          ORDER BY e.nombre, e.cod_estudiante""", (id_grupo, id_grupo))
+        # Una fila por estudiante matriculado, con las notas por corte pasadas a columnas.
+        cursor.execute("""SELECT e.cod_estudiante, e.nombre,
+                                 MAX(CASE WHEN c.corte = 1 THEN c.nota END) AS corte_1,
+                                 MAX(CASE WHEN c.corte = 2 THEN c.nota END) AS corte_2,
+                                 MAX(CASE WHEN c.corte = 3 THEN c.nota END) AS corte_3
+                          FROM matricula m
+                          JOIN estudiante e ON e.id_estudiante = m.id_estudiante
+                          LEFT JOIN calificacion c ON c.id_matricula = m.id_matricula
+                          WHERE m.id_grupo = %s
+                          GROUP BY m.id_matricula, e.cod_estudiante, e.nombre
+                          ORDER BY e.nombre, e.cod_estudiante""", (id_grupo,))
         return grupo, cursor.fetchall()
     finally:
         if cursor is not None:
