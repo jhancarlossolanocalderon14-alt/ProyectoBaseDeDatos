@@ -36,13 +36,14 @@ WHERE `rol` = 'director_programa' AND `id_programa` IS NULL;
 
 ALTER TABLE `usuario` DROP FOREIGN KEY `usuario_ibfk_1`;
 ALTER TABLE `usuario`
+  -- RESTRICT: MariaDB no admite el CHECK de abajo si la llave tiene SET NULL o CASCADE (error 1901).
   ADD CONSTRAINT `fk_usuario_programa` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`)
-    ON DELETE SET NULL ON UPDATE CASCADE,
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `chk_usuario_director` CHECK (`rol` <> 'director_programa' OR `id_programa` IS NOT NULL);
 
 -- 3. Semestres -----------------------------------------------------------------
 ALTER TABLE `programa`
-  DROP CONSTRAINT `chk_programa_semestres`,
+  DROP CONSTRAINT IF EXISTS `chk_programa_semestres`,  -- las bases anteriores no la tienen
   CHANGE COLUMN `cantidad_semestre` `cantidad_semestres` tinyint(2) unsigned NOT NULL,
   ADD CONSTRAINT `chk_programa_semestres` CHECK (`cantidad_semestres` BETWEEN 1 AND 12);
 

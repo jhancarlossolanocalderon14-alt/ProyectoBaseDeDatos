@@ -15,7 +15,9 @@
 --     pide reglas configurables. El puntaje calculado NO se guarda, porque se deriva de
 --     las notas, la inasistencia y estas reglas.
 --   * El rol de la cuenta se llama 'docente', igual que la tabla docente. Un director
---     de programa debe tener programa (CHECK chk_usuario_director).
+--     de programa debe tener programa (CHECK chk_usuario_director). Por eso la llave
+--     usuario → programa es RESTRICT: MariaDB no admite en un CHECK una columna cuya
+--     llave foránea tiene SET NULL o CASCADE (error 1901).
 --   * El semestre es un atributo de la asignatura (1..12), no una tabla aparte:
 --     depende solo de la asignatura, así que no genera redundancia.
 --   * Un corte sin calificar NO tiene fila en `calificacion`; así se distingue de
@@ -82,7 +84,7 @@ CREATE TABLE `usuario` (
   KEY `id_programa` (`id_programa`),
   CONSTRAINT `chk_usuario_director` CHECK (`rol` <> 'director_programa' OR `id_programa` IS NOT NULL),
   CONSTRAINT `fk_usuario_programa` FOREIGN KEY (`id_programa`) REFERENCES `programa` (`id_programa`)
-    ON DELETE SET NULL ON UPDATE CASCADE
+    ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `docente` (

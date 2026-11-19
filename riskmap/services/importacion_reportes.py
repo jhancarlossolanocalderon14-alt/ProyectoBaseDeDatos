@@ -2,7 +2,7 @@
 
 1. extraer_reportes: identifica cada PDF (notas o inasistencia) y lo pasa a listas y dicts.
 2. guardar_temporal: deja lo extraído en instance/importaciones/<token>.json mientras el
-   administrador revisa la vista previa (la sesión solo guarda el token).
+   docente revisa la vista previa (la sesión solo guarda el token).
 3. procesar: une ambos reportes en un diccionario por código de estudiante y ejecuta toda la
    carga en una transacción. Con guardar=False la deshace (vista previa); con guardar=True la
    confirma. Así la vista previa muestra exactamente lo que se guardará.

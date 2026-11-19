@@ -21,7 +21,7 @@ SOLO_LECTURA = {"docente": "Los docentes se crean desde la tabla usuario: al cre
 
 # Qué datos pueden impedir el borrado de cada tabla.
 DEPENDENCIAS = {
-    "programa": "asignaturas o estudiantes",
+    "programa": "asignaturas, estudiantes o cuentas de usuario",
     "periodo": "grupos",
     "asignatura": "grupos",
     "docente": "grupos",

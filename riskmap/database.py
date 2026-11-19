@@ -46,7 +46,7 @@ def asegurar_tabla_usuarios():
             rol ENUM('docente','director_programa','administrador') NOT NULL,
             id_programa INT NULL,
             CONSTRAINT fk_usuario_programa FOREIGN KEY (id_programa)
-              REFERENCES programa(id_programa) ON DELETE SET NULL ON UPDATE CASCADE,
+              REFERENCES programa(id_programa) ON DELETE RESTRICT ON UPDATE RESTRICT,
             CONSTRAINT chk_usuario_director
               CHECK (rol <> 'director_programa' OR id_programa IS NOT NULL)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""")
