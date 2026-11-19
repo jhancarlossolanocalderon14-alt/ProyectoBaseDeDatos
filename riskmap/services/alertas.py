@@ -3,11 +3,13 @@
 Flujo: consultar_resumen (lista de diccionarios, una fila por matrícula) → evaluar_matricula
 (puntaje, nivel y detalle de cada fila) → agrupar, acumular, ordenar y buscar.
 
-Reglas (tabla regla_alerta, editable por el administrador):
-  * calificación: la regla cuyo rango contiene el promedio de los cortes ya calificados;
-  * inasistencia: la regla cuyo rango contiene el % de inasistencia del reporte;
+Reglas (tabla regla_alerta, editable por el administrador). Cada regla vale desde su
+valor_minimo hasta el mínimo de la siguiente regla del mismo indicador:
+  * calificación: la regla del rango donde cae el promedio de los cortes ya calificados;
+  * inasistencia: la regla del rango donde cae el % de inasistencia del reporte;
   * tendencia: aplica si hay dos o más cortes y cada nota es menor que la anterior.
-El puntaje de la asignatura es la suma, con tope de 100. El nivel sale de nivel_riesgo.
+El puntaje de la asignatura es la suma, con tope de 100. El nivel sale de nivel_riesgo (cada
+nivel va desde su puntaje_minimo hasta el mínimo del siguiente).
 
 Riesgo global del estudiante en el periodo:
   promedio de los puntajes de sus asignaturas + 15 por cada asignatura roja
@@ -28,14 +30,14 @@ COLUMNAS_CORTE = (("corte_1", "P1"), ("corte_2", "P2"), ("corte_3", "Exa"))
 
 # ---------- Consultas ----------
 def cargar_reglas(cursor):
-    """Devuelve (reglas, niveles): reglas = {indicador: [regla, ...]} y niveles ordenados
-    de menor a mayor puntaje. `cursor` debe ser un cursor con dictionary=True."""
-    cursor.execute("""SELECT indicador, descripcion, valor_minimo, valor_maximo, puntos
+    """Devuelve (reglas, niveles): reglas = {indicador: [regla, ...]} ordenadas por valor_minimo y
+    niveles ordenados de menor a mayor puntaje. `cursor` debe ser un cursor con dictionary=True."""
+    cursor.execute("""SELECT indicador, descripcion, valor_minimo, puntos
                       FROM regla_alerta ORDER BY indicador, valor_minimo""")
     reglas = {}
     for regla in cursor.fetchall():
         reglas.setdefault(regla["indicador"], []).append(regla)
-    cursor.execute("SELECT nombre, color, puntaje_minimo, puntaje_maximo FROM nivel_riesgo ORDER BY puntaje_minimo")
+    cursor.execute("SELECT codigo AS color, nombre, puntaje_minimo FROM nivel_riesgo ORDER BY puntaje_minimo")
     return reglas, cursor.fetchall()
 
 
@@ -60,7 +62,7 @@ def consultar_resumen(cursor, id_periodo=None, id_programa=None, id_usuario_doce
 
 
 def listar_periodos(cursor):
-    cursor.execute("SELECT id_periodo, nombre FROM periodo ORDER BY nombre DESC")
+    cursor.execute("SELECT id_periodo, nombre FROM periodo ORDER BY anio DESC, numero DESC")
     return cursor.fetchall()
 
 
@@ -82,11 +84,15 @@ def listar_programas(cursor, id_usuario_docente=None, id_programa=None):
 
 # ---------- Puntaje por asignatura ----------
 def regla_para(reglas, valor):
-    """La regla cuyo rango contiene el valor (valor_minimo <= valor < valor_maximo), o None."""
+    """La regla del rango donde cae el valor: la de mayor valor_minimo <= valor, o None.
+
+    Cada regla vale hasta el mínimo de la siguiente, así que no hay huecos ni solapes.
+    `reglas` va ordenada de menor a mayor valor_minimo (como la devuelve cargar_reglas)."""
+    elegida = None
     for regla in reglas:
-        if regla["valor_minimo"] <= valor and (regla["valor_maximo"] is None or valor < regla["valor_maximo"]):
-            return regla
-    return None
+        if regla["valor_minimo"] <= valor:
+            elegida = regla
+    return elegida
 
 
 def nivel_de(puntaje, niveles):

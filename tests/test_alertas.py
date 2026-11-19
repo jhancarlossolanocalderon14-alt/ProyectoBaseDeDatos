@@ -104,6 +104,22 @@ class PuntajeTests(unittest.TestCase):
         self.assertEqual((resultado["puntaje"], resultado["detalle"]), (0, []))
 
 
+    def test_each_rule_lasts_until_the_next_minimum(self):
+        # Sin valor_maximo: la regla vale desde su mínimo hasta el mínimo de la siguiente.
+        reglas = [{"descripcion": "baja", "valor_minimo": D("1"), "puntos": 0},
+                  {"descripcion": "media", "valor_minimo": D("10"), "puntos": 15},
+                  {"descripcion": "alta", "valor_minimo": D("20"), "puntos": 30}]
+        for valor, esperado in [(D("0.5"), None), (D("1"), "baja"), (D("9.99"), "baja"), (D("10"), "media"),
+                                (D("19.99"), "media"), (D("20"), "alta"), (D("100"), "alta")]:
+            with self.subTest(valor=valor):
+                regla = alertas.regla_para(reglas, valor)
+                self.assertEqual(regla and regla["descripcion"], esperado)
+        niveles = [{"nombre": "Bajo", "color": "verde", "puntaje_minimo": 0},
+                   {"nombre": "Medio", "color": "amarillo", "puntaje_minimo": 30}]
+        self.assertEqual(alertas.nivel_de(29, niveles), ("Bajo", "verde"))
+        self.assertEqual(alertas.nivel_de(100, niveles), ("Medio", "amarillo"))
+
+
 class GlobalTests(unittest.TestCase):
     def evaluadas(self):
         return alertas.evaluar([

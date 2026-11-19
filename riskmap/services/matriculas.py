@@ -1,6 +1,6 @@
 """Estudiantes de los reportes: validación y matrícula en el grupo."""
 
-LONGITUDES = {"Código": 50, "Estudiante": 100, "Correo": 100}
+LONGITUDES = {"Código": 20, "Estudiante": 100, "Correo": 150}  # las de la tabla estudiante
 
 
 def validar_estudiantes(filas):
@@ -18,8 +18,8 @@ def validar_estudiantes(filas):
             raise ValueError(f"Hay datos incompletos en la fila {numero} (código, nombre o correo).")
         if (len(codigo) > LONGITUDES["Código"] or len(nombre) > LONGITUDES["Estudiante"]
                 or len(correo or "") > LONGITUDES["Correo"]):
-            raise ValueError(f"Los datos de la fila {numero} exceden la longitud permitida: "
-                             "Código (50), Estudiante (100), Correo (100).")
+            raise ValueError(f"Los datos de la fila {numero} exceden la longitud permitida: " +
+                             ", ".join(f"{campo} ({largo})" for campo, largo in LONGITUDES.items()) + ".")
         estudiantes.append((codigo, nombre, correo))
     return estudiantes
 

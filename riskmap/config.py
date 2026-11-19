@@ -12,4 +12,8 @@ BASE_DATOS = {
     "user": os.environ.get("DB_USER", "root"),
     "password": os.environ.get("DB_PASS", ""),
     "database": os.environ.get("DB_NAME", "uni_alert"),
+    "charset": "utf8mb4",
+    # Modo estricto en cada conexión: un dato inválido o demasiado largo es un error y no se
+    # recorta en silencio (XAMPP trae por defecto un sql_mode sin STRICT).
+    "sql_mode": "STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
 }

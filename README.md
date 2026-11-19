@@ -59,9 +59,10 @@ riskmap/                Paquete de la aplicación Flask
 ├── templates/          Plantillas Jinja
 └── static/             CSS y logo
 database/
-├── uni_alert.sql       Creación de la base: 12 tablas y 4 vistas (modelo abajo)
-└── migraciones/        000–006, solo para bases creadas con una versión anterior
+├── uni_alert.sql       Creación de la base, versión 7: 17 tablas, 5 vistas y 3 triggers (modelo abajo)
+└── datos_demo.sql      Datos ficticios para probar (cuentas demo con contraseña Demo2026*)
 scripts/                Herramientas de consola
+├── migrar_esquema.py        Pasa una base de la versión anterior a la 7 sin perder datos
 ├── pdf_calificaciones.py    PDF de notas → Excel
 ├── pdf_inasistencia.py      PDF de inasistencia → Excel por semanas
 └── cargar_inasistencias.py  Excel por semanas → tabla inasistencia
@@ -72,22 +73,54 @@ datos/                  Reportes reales (ignorado por git, no se sube)
 
 ## Modelo de datos
 
-Sigue el modelo mínimo del enunciado (Figura 4):
+Versión 7 de la estructura (`database/uni_alert.sql`). Parte del modelo mínimo del enunciado
+y lo amplía para que la base garantice por sí sola las reglas de una universidad.
 
 ```text
-programa 1─N asignatura (semestre) 1─N grupo N─1 periodo
-                                       │ N─1 docente 0..1─1 usuario (cuenta, rol docente)
+programa 1─N asignatura (semestre) 1─N grupo N─1 periodo (año, número)
+                                       │ N─1 docente 1─1 usuario N─1 rol
 estudiante 1─N matricula N─1 grupo
-matricula 1─N calificacion  (corte, nota)
-matricula 1─N inasistencia  (semana, cantidad)   + matricula.porcentaje_inasistencia
-regla_alerta · nivel_riesgo   configuración del motor de alertas (sin llaves foráneas)
+matricula 1─N calificacion N─1 corte   (nota de un corte; el corte trae su peso)
+matricula 1─N inasistencia             (faltas de una semana)  + matricula.porcentaje_inasistencia
+regla_alerta N─1 indicador · nivel_riesgo     configuración del motor de alertas
+importacion N─1 grupo, N─1 usuario            bitácora: quién importó qué y cuándo
+version_esquema                               versión de la estructura (la app la comprueba)
 ```
 
-`regla_alerta` guarda los puntos de cada indicador por rango (`valor_minimo <= valor <
-valor_maximo`): calificación sobre la nota, inasistencia sobre el % y tendencia para las
-notas descendentes. `nivel_riesgo` guarda los rangos de puntaje de verde, amarillo y rojo.
-Traen los valores del enunciado y se ajustan desde el módulo de administración. El puntaje
-calculado no se guarda: se deriva de las notas, la inasistencia y estas reglas.
+**Normalización (3FN).** Ningún dato se guarda dos veces ni se guarda si se puede calcular:
+
+| Decisión | Por qué |
+|---|---|
+| `docente` no tiene nombre ni correo: los toma de su cuenta (`v_docente`) | Antes se copiaban de `usuario` y podían quedar distintos |
+| `periodo.nombre` («2026-2») es una columna calculada de `anio` y `numero` | Año y número se validan por separado; el nombre no se escribe a mano |
+| `regla_alerta` y `nivel_riesgo` guardan solo el mínimo de cada rango | Cada rango llega hasta el mínimo del siguiente: no puede haber huecos ni solapes |
+| `rol`, `indicador`, `corte` y `nivel_riesgo` son tablas, no ENUM | Sus valores tienen nombre visible, las llaves foráneas los validan y se amplían sin `ALTER TABLE` |
+| El peso de cada corte (30 %, 30 %, 40 %) está en `corte.peso` | Antes estaba escrito dentro de la vista de notas |
+| El puntaje de riesgo no se guarda | Se calcula en cada consulta con las reglas vigentes |
+
+**Llaves e integridad.**
+
+- **Claves primarias:** `BIGINT UNSIGNED` en las tablas que crecen con cada importación
+  (matrícula, calificación, inasistencia, bitácora) e `INT UNSIGNED` en personas y catálogos.
+  Las tablas de búsqueda usan una clave natural corta (`codigo`).
+- **Docente:** la llave foránea compuesta `docente(id_usuario, rol) → usuario(id_usuario, rol)`,
+  con `rol` fijo en `'docente'`, hace que la base rechace un docente ligado a una cuenta de otro
+  rol. Además, una cuenta no puede dejar de ser docente mientras conserve ese registro.
+- **Borrados:** `ON DELETE RESTRICT` para catálogos y personas, para que un borrado no se lleve
+  historial académico. `ON DELETE CASCADE` solo en las entidades débiles: las notas y las
+  faltas pertenecen a su matrícula. `ON UPDATE RESTRICT` en todas, porque las claves
+  sustitutas no cambian.
+- **CHECK:** notas de 0 a 5, % de 0 a 100, semana de 1 a 30, periodo 1 a 3, peso del corte, y
+  que el Director tenga programa.
+- **UNIQUE:** códigos, correos (también el del estudiante), `(anio, numero)` del periodo,
+  `(id_programa, nombre)` de la asignatura, una nota por corte y una fila por semana.
+- **Triggers:** el semestre de una asignatura no puede superar los semestres de su programa.
+- **Modo estricto** (`sql_mode` con `STRICT_ALL_TABLES`) en cada conexión de la app: un dato
+  inválido o demasiado largo es un error, no se recorta en silencio.
+- **Índices:** uno por llave foránea, más `ix_grupo_periodo_asignatura` para el filtro del
+  mapa de riesgo (periodo y luego programa).
+- **Cotejamiento:** `utf8mb4_spanish_ci`, que ordena la ñ como en español y existe en
+  MariaDB 10.4 y en MySQL 8.
 
 Así se guarda cada columna de los reportes. El reporte es una tabla plana; la base la
 reparte en tablas normalizadas:
@@ -95,7 +128,7 @@ reparte en tablas normalizadas:
 | Reporte | Columna | Dónde se guarda |
 |---|---|---|
 | Notas | Código · Estudiante · Correo | `estudiante.cod_estudiante` · `nombre` · `correo` |
-| Notas | P1 · P2 · Exa | `calificacion` con `corte` = 1 · 2 · 3 y su `nota` (un corte sin calificar no tiene fila) |
+| Notas | P1 · P2 · Exa | `calificacion` con `id_corte` = 1 · 2 · 3 y su `nota` (un corte sin calificar no tiene fila) |
 | Notas | # | No se guarda: es solo el orden de la lista |
 | Inasistencia | CODIGO · NOMBRE | Se busca el estudiante por código; si no existe se crea sin correo, y el correo se completa con el reporte de notas |
 | Inasistencia | SEMANA N (clases Lu, Mi…) | `inasistencia` con `semana` = N y `cantidad` = faltas de esa semana |
@@ -103,12 +136,15 @@ reparte en tablas normalizadas:
 | Inasistencia | % | `matricula.porcentaje_inasistencia` (lo calcula el portal y no se puede recalcular) |
 | Inasistencia | DIA · HORA · SALON | No se guarda: es el horario del grupo |
 
-Vistas: `v_notas_matricula` pone las notas en columnas, con el promedio de los cortes
-calificados y la `nota_acumulada` (P1 30 %, P2 30 %, examen 40 %). `v_inasistencia_matricula`
-da el total de faltas por matrícula. `v_resumen_matricula` lo une todo por programa,
-semestre, asignatura y estudiante, y es la base del mapa de riesgo. `v_indicadores_asignatura`
-agrupa ese resumen por asignatura: matriculados, promedio, estudiantes con promedio menor
-que 3,0 e inasistencia promedio.
+Vistas:
+- `v_notas_matricula` pone las notas en columnas, con el promedio de los cortes calificados y
+  la `nota_acumulada` según el peso de cada corte.
+- `v_inasistencia_matricula` da el total de faltas por matrícula.
+- `v_resumen_matricula` lo une todo por programa, semestre, asignatura y estudiante, y es la
+  base del mapa de riesgo.
+- `v_indicadores_asignatura` agrupa ese resumen por asignatura: matriculados, promedio,
+  estudiantes con promedio menor que 3,0 e inasistencia promedio.
+- `v_docente` muestra a cada docente con el nombre y el correo de su cuenta.
 
 ## Motor de alertas
 
@@ -162,16 +198,28 @@ Si PowerShell bloquea `Activate.ps1`, ejecuta una vez
    (pestaña Importar) o con el cliente:
    `mysql -u root -p < database\uni_alert.sql`.
    Si las tablas ya existen, no vuelvas a importarlo. Ese script **solo crea las tablas,
-   vacías**.
-   - **¿Ya tienes la base creada con una versión anterior** (tiene la tabla
-     `grupo_estudiante`)? Importa en phpMyAdmin
-     `database/migraciones/005_matricula_y_semanas.sql`. Pasa la base al modelo nuevo y
-     conserva las cuentas, el catálogo y las notas. Las faltas viejas, que estaban por
-     corte, no se pueden pasar a semanas: vuelve a importar esos reportes. Las bases
-     todavía más antiguas aplican primero las migraciones 000 a 004.
-   - **¿Tu base ya tiene `matricula` pero no `regla_alerta`?** Importa
-     `database/migraciones/006_reglas_y_ajustes.sql`. Agrega las reglas del motor de
-     alertas, cambia el rol `profesor` por `docente` y no borra ningún dato.
+   vacías**, con la configuración inicial del motor de alertas. Para probar con datos
+   ficticios importa luego `database/datos_demo.sql`, o crea una base aparte con
+   `python scripts\migrar_esquema.py --crear uni_alert_demo --demo`.
+   - **¿Ya tienes una base de la versión anterior?** (La app lo detecta y lo avisa en el
+     inicio de sesión.) No borres nada. Primero ensaya la migración, que no cambia tu base:
+
+     ```powershell
+     python scripts\migrar_esquema.py            # copia todo en uni_alert_prueba y lo compara
+     ```
+
+     Si termina bien, aplícala:
+
+     ```powershell
+     python scripts\migrar_esquema.py --aplicar  # migra uni_alert y deja un respaldo
+     ```
+
+     Antes de tocar nada, la migración comprueba que los datos caben en la estructura nueva
+     y, si no, dice qué corregir. Se guarda un volcado en `instance/respaldos/` y las tablas
+     anteriores quedan en la base `uni_alert_respaldo_<fecha>`. Si algo falla, todo vuelve a
+     como estaba. Los registros de `docente` sin una cuenta con rol Docente que no tienen
+     grupos no se copian; el script los lista. Las bases anteriores a la versión 6 deben
+     aplicar antes las migraciones antiguas, que están en el historial de git.
 3. Si tu MySQL no usa los valores por defecto, configúralos en la misma ventana de
    PowerShell. Valores por defecto: `127.0.0.1:3306`, usuario `root`, sin contraseña,
    base `uni_alert`.
@@ -196,8 +244,8 @@ El navegador se abre en <http://127.0.0.1:5001/login>.
 - Para apagar el modo depuración: `$env:FLASK_DEBUG = "0"`. Viene encendido porque la
   aplicación está pensada para correr en el propio equipo (solo escucha en 127.0.0.1);
   apágalo si alguna vez se publica en un servidor.
-- Si hay cuentas con rol Docente creadas antes de la migración 003 y sin registro en
-  `docente`: `python -m flask --app app sincronizar-docentes`.
+- Si hay cuentas con rol Docente sin registro en `docente` (por ejemplo, creadas a mano en
+  phpMyAdmin): `python -m flask --app app sincronizar-docentes`.
 - Para fijar la clave de sesión: `$env:FLASK_SECRET_KEY = "..."`. Si no se define,
   se genera una y se guarda en `instance/secret_key`.
 
@@ -211,8 +259,12 @@ El navegador se abre en <http://127.0.0.1:5001/login>.
 3. La tabla `docente` es solo de consulta (y de eliminar registros sueltos): se mantiene sola
    desde `usuario`. Una cuenta que deja de ser docente, o se elimina, pierde su registro; si
    todavía tiene grupos, la app avisa que hay que reasignarlos antes.
-4. Ajusta el motor en las tablas **regla_alerta** (puntos por rango) y **nivel_riesgo**
-   (rangos de verde, amarillo y rojo). Los cambios se aplican en la siguiente consulta.
+4. Ajusta el motor en las tablas **regla_alerta** (puntos desde un valor mínimo hasta el mínimo
+   de la siguiente regla) y **nivel_riesgo** (puntaje mínimo de verde, amarillo y rojo). En
+   **corte** se cambian el nombre y el peso de P1, P2 y Exa. Los cambios se aplican en la
+   siguiente consulta.
+5. **rol**, **indicador** e **importacion** son de solo lectura: los dos primeros los usa el
+   código, y la bitácora la escribe la aplicación al confirmar cada importación.
 
 El administrador no puede eliminar su propia cuenta ni quitarse el rol de
 administrador, para no quedarse sin acceso.
@@ -296,5 +348,7 @@ públicas usa datos anonimizados (sección 16 del enunciado).
 |---|---|
 | Error de conexión en el login | MySQL apagado, o `DB_PORT` no coincide (3306 frente a 3307) |
 | `Unknown database 'uni_alert'` | Falta importar `database/uni_alert.sql` |
+| «La base de datos tiene la estructura anterior» | Ejecuta `python scripts\migrar_esquema.py` y luego `--aplicar` |
+| «No se pudo guardar: …» al editar en el admin | La base rechazó el dato por una de sus reglas (nota fuera de 0–5, semestre mayor que los del programa…); el mensaje dice cuál |
 | `ModuleNotFoundError` | Falta activar `.venv` o instalar `requirements.txt` |
 | El docente no ve grupos | Ningún grupo tiene su nombre en `id_docente` (el administrador lo asigna en la tabla `grupo`) |

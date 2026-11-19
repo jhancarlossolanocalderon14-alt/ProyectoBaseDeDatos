@@ -69,18 +69,18 @@ class CalificacionesTests(unittest.TestCase):
             CREATE TABLE docente (id_docente INTEGER PRIMARY KEY, correo TEXT, id_usuario INTEGER);
             CREATE TABLE asignatura (id_asignatura INTEGER PRIMARY KEY, nombre TEXT, semestre INTEGER,
                                      id_programa INTEGER);
-            CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, nombre TEXT);
+            CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, anio INTEGER, numero INTEGER, nombre TEXT);
             CREATE TABLE grupo (id_grupo INTEGER PRIMARY KEY, cod_grupo TEXT, nombre TEXT,
                                 id_docente INTEGER, id_asignatura INTEGER, id_periodo INTEGER);
             CREATE TABLE estudiante (id_estudiante INTEGER PRIMARY KEY, cod_estudiante TEXT, nombre TEXT);
             CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY, id_grupo INTEGER, id_estudiante INTEGER,
                                     UNIQUE (id_grupo, id_estudiante));
             CREATE TABLE calificacion (id_calificacion INTEGER PRIMARY KEY, id_matricula INTEGER,
-                                      corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, corte));
+                                      id_corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, id_corte));
             INSERT INTO usuario VALUES (1, ' docente@test.co ', 'docente'), (2, 'otro@test.co', 'docente');
             INSERT INTO docente VALUES (1, 'DOCENTE@test.co', 1), (2, 'otro@test.co', 2);
             INSERT INTO asignatura VALUES (1, 'Matemáticas', 1, 1);
-            INSERT INTO periodo VALUES (1, '2026-2');
+            INSERT INTO periodo VALUES (1, 2026, 2, '2026-2');
             INSERT INTO grupo VALUES (1, 'G01', 'Grupo A', 1, 1, 1), (2, 'G02', 'Grupo B', 2, 1, 1);
             INSERT INTO estudiante VALUES (10, '001', 'Ana'), (11, '002', 'Luis'), (12, '003', 'Pedro');
             INSERT INTO matricula VALUES (1, 1, 10), (2, 1, 11), (3, 2, 12);
@@ -106,8 +106,8 @@ class CalificacionesTests(unittest.TestCase):
         """Notas guardadas como (estudiante, grupo, corte_1, corte_2, corte_3), una fila por matrícula con notas."""
         return [tuple(fila) for fila in self.db.execute("""
             SELECT m.id_estudiante, m.id_grupo,
-                   MAX(CASE WHEN c.corte = 1 THEN c.nota END), MAX(CASE WHEN c.corte = 2 THEN c.nota END),
-                   MAX(CASE WHEN c.corte = 3 THEN c.nota END)
+                   MAX(CASE WHEN c.id_corte = 1 THEN c.nota END), MAX(CASE WHEN c.id_corte = 2 THEN c.nota END),
+                   MAX(CASE WHEN c.id_corte = 3 THEN c.nota END)
             FROM calificacion c JOIN matricula m ON m.id_matricula = c.id_matricula
             GROUP BY m.id_matricula ORDER BY m.id_estudiante""")]
 
@@ -148,7 +148,7 @@ class CalificacionesTests(unittest.TestCase):
         importar_calificaciones(excel([["002", 3, "", ""]]), 1, 1)
         importar_calificaciones(excel([["002", 3.5, "", ""]]), 1, 1)  # reemplaza, no duplica
         self.assertEqual([tuple(f) for f in self.db.execute(
-            "SELECT id_matricula, corte, nota FROM calificacion ORDER BY id_matricula, corte")],
+            "SELECT id_matricula, id_corte, nota FROM calificacion ORDER BY id_matricula, id_corte")],
             [(1, 1, 3.5), (1, 2, 4), (2, 1, 3.5)])
 
     def test_database_error_rolls_back_created_and_updated_records(self):

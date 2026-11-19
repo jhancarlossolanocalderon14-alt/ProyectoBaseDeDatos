@@ -27,7 +27,7 @@ class PortalTests(unittest.TestCase):
                 "rol": role, "id_programa": None,
             }
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     def test_login_logo_and_static_files(self, ensure):
         response = self.client.get("/login")
         self.assertEqual(response.status_code, 200)
@@ -39,7 +39,7 @@ class PortalTests(unittest.TestCase):
                 self.assertEqual(asset.status_code, 200)
                 self.assertGreater(len(asset.data), 100)
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios", side_effect=mysql.connector.Error("Sin conexión"))
+    @patch("riskmap.routes.auth.comprobar_esquema", side_effect=mysql.connector.Error("Sin conexión"))
     def test_database_error_keeps_login_visible(self, ensure):
         response = self.client.get("/login")
         self.assertEqual(response.status_code, 503)
@@ -49,7 +49,7 @@ class PortalTests(unittest.TestCase):
         # El detalle técnico del controlador va al registro, no a la pantalla.
         self.assertNotIn("Sin conexión", html)
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     @patch("riskmap.database.conectar")
     def test_login_with_hashed_password_and_logout(self, connect, ensure):
         account = {
@@ -72,7 +72,7 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.client.post("/logout").location, "/login")
         self.assertEqual(self.client.get("/admin").status_code, 302)
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     def test_logout_requires_csrf_token(self, ensure):
         self.app.config["CSRF_ENABLED"] = True
         self.login_as("docente")
@@ -85,7 +85,7 @@ class PortalTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertNotIn("usuario", session)
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     @patch("riskmap.database.conectar")
     def test_login_returns_to_internal_page_only(self, connect, ensure):
         connect.return_value.cursor.return_value.fetchone.return_value = {
@@ -150,8 +150,8 @@ class PortalTests(unittest.TestCase):
                 self.assertIn(mensaje, texto)
         connect.assert_not_called()
 
-    @patch("riskmap.routes.admin.eliminar_docente")
-    @patch("riskmap.routes.admin.sincronizar_docente")
+    @patch("riskmap.routes.admin.quitar_docente")
+    @patch("riskmap.routes.admin.asegurar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.database.conectar")
     def test_admin_can_edit_own_name_and_manage_other_accounts(self, connect, fields, sincronizar, eliminar):
@@ -193,7 +193,7 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/no_permitida").status_code, 404)
         connection.commit.assert_called()
 
-    @patch("riskmap.routes.admin.sincronizar_docente")
+    @patch("riskmap.routes.admin.asegurar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.database.conectar")
     def test_user_password_is_hashed(self, connect, fields, sincronizar):
@@ -207,7 +207,7 @@ class PortalTests(unittest.TestCase):
         self.assertNotEqual(params[0], "clave-prueba")
         self.assertTrue(check_password_hash(params[0], "clave-prueba"))
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     @patch("riskmap.routes.admin.obtener_campos")
     @patch("riskmap.database.conectar")
     def test_csrf_blocks_posts_without_valid_token(self, connect, fields, ensure):
@@ -281,7 +281,7 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn("crashed", mensaje)
         connect.return_value.rollback.assert_called_once()
 
-    @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
+    @patch("riskmap.routes.auth.comprobar_esquema")
     def test_users_table_is_checked_once_not_on_every_visit(self, ensure):
         for _ in range(3):
             self.assertEqual(self.client.get("/login").status_code, 200)
@@ -289,7 +289,7 @@ class PortalTests(unittest.TestCase):
 
     @patch("riskmap.database.conectar")
     def test_database_down_on_login_post_shows_message(self, connect):
-        self.app.config["TABLA_USUARIOS_LISTA"] = True  # la tabla ya se comprobó antes
+        self.app.config["ESQUEMA_VERIFICADO"] = True  # la tabla ya se comprobó antes
         connect.side_effect = mysql.connector.InterfaceError(msg="Can't connect", errno=2003)
         respuesta = self.client.post("/login", data={"correo": "a@usb.test", "clave": "x"})
         self.assertEqual(respuesta.status_code, 503)
@@ -303,6 +303,90 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.client.get("/docente/grupos").status_code, 200)
         connect.assert_called_once()
         connect.return_value.close.assert_called_once()  # se cierra al terminar la petición
+
+    @patch("riskmap.routes.auth.comprobar_esquema")
+    def test_outdated_schema_explains_how_to_migrate(self, comprobar):
+        from riskmap.database import EsquemaDesactualizado
+        comprobar.side_effect = EsquemaDesactualizado("anterior")
+        respuesta = self.client.get("/login")
+        self.assertEqual(respuesta.status_code, 503)
+        self.assertIn("migrar_esquema.py", respuesta.get_data(as_text=True))
+
+    def test_schema_version_is_read_from_the_database(self):
+        from riskmap.database import VERSION_ESQUEMA, esquema_desactualizado, version_esquema
+        cursor = MagicMock()
+        cursor.fetchone.return_value = {"version": VERSION_ESQUEMA}
+        self.assertFalse(esquema_desactualizado(cursor))
+        cursor.execute.side_effect = mysql.connector.ProgrammingError(msg="Table doesn't exist", errno=1146)
+        self.assertEqual(version_esquema(cursor), 0)  # base anterior a la tabla version_esquema
+
+    @patch("riskmap.database.conectar")
+    def test_lookup_and_log_tables_are_read_only(self, connect):
+        self.login_as("administrador")
+        for tabla, accion in [("rol", "crear"), ("rol", "eliminar"), ("indicador", "actualizar"),
+                              ("importacion", "eliminar"), ("corte", "crear"), ("corte", "eliminar"),
+                              ("docente", "actualizar")]:
+            with self.subTest(tabla=tabla, accion=accion):
+                respuesta = self.client.post(f"/admin/{tabla}/guardar", data={"accion": accion, "pk_value": "1"})
+                self.assertEqual(respuesta.location, f"/admin/{tabla}")
+                with self.client.session_transaction() as session:
+                    self.assertEqual(session["_flashes"][-1][0], "error")
+        connect.assert_not_called()
+
+    @patch("riskmap.routes.admin.obtener_campos")
+    @patch("riskmap.database.conectar")
+    def test_cut_only_changes_name_and_weight(self, connect, fields):
+        self.login_as("administrador")
+        fields.return_value = ([{"name": n, "auto": False, "required": True, "input_type": None, "options": None}
+                                for n in ("id_corte", "codigo", "nombre", "peso")], "id_corte")
+        self.client.post("/admin/corte/guardar", data={"accion": "actualizar", "pk_value": "1", "id_corte": "9",
+                                                       "codigo": "Z", "nombre": "Parcial 1", "peso": "0.25"})
+        sql, params = connect.return_value.cursor.return_value.execute.call_args.args
+        self.assertEqual(sql, "UPDATE `corte` SET `nombre`=%s, `peso`=%s WHERE `id_corte`=%s")
+        self.assertEqual(params, ("Parcial 1", "0.25", "1"))
+
+    @patch("riskmap.routes.admin.obtener_campos")
+    @patch("riskmap.database.conectar")
+    def test_check_and_trigger_rejections_are_explained(self, connect, fields):
+        self.login_as("administrador")
+        fields.return_value = ([{"name": "nota", "auto": False, "required": True, "input_type": None,
+                                 "options": None}], "id_calificacion")
+        cursor = connect.return_value.cursor.return_value
+        casos = [
+            (mysql.connector.IntegrityError(
+                msg="CONSTRAINT `chk_calificacion_nota` failed for `uni_alert`.`calificacion`", errno=4025),
+             "La nota debe estar entre 0 y 5."),
+            (mysql.connector.DatabaseError(msg="Check constraint 'chk_calificacion_nota' is violated.", errno=3819),
+             "La nota debe estar entre 0 y 5."),
+            (mysql.connector.DatabaseError(
+                msg="El semestre de la asignatura supera la cantidad de semestres del programa.", errno=1644),
+             "supera la cantidad de semestres")]
+        for error, mensaje in casos:
+            with self.subTest(errno=error.errno):
+                cursor.execute.side_effect = error
+                self.client.post("/admin/calificacion/guardar", data={"accion": "actualizar", "pk_value": "1",
+                                                                      "nota": "9"})
+                with self.client.session_transaction() as session:
+                    categoria, texto = session["_flashes"][-1]
+                self.assertEqual(categoria, "error")
+                self.assertIn(mensaje, texto)
+
+    def test_generated_and_timestamp_columns_are_filled_by_the_database(self):
+        from riskmap.services.schema import obtener_campos
+        cursor = MagicMock()
+        cursor.fetchall.return_value = [
+            {"Field": "id_periodo", "Type": "int(10) unsigned", "Null": "NO", "Key": "PRI", "Default": None,
+             "Extra": "auto_increment"},
+            {"Field": "anio", "Type": "smallint(5) unsigned", "Null": "NO", "Key": "MUL", "Default": None,
+             "Extra": ""},
+            {"Field": "nombre", "Type": "varchar(7)", "Null": "YES", "Key": "", "Default": None,
+             "Extra": "VIRTUAL GENERATED"},
+            {"Field": "actualizado_en", "Type": "datetime", "Null": "NO", "Key": "", "Default": "current_timestamp()",
+             "Extra": "on update current_timestamp()"}]
+        campos, pk = obtener_campos(cursor, "periodo", opciones_fk=False)
+        self.assertEqual(pk, "id_periodo")
+        self.assertEqual({c["name"]: c["auto"] for c in campos},
+                         {"id_periodo": True, "anio": False, "nombre": True, "actualizado_en": True})
 
     def test_session_follows_role_changes_and_deleted_accounts(self):
         self.login_as("administrador")

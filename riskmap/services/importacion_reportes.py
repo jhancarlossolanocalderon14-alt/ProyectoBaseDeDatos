@@ -5,7 +5,8 @@
    docente revisa la vista previa (la sesión solo guarda el token).
 3. procesar: une ambos reportes en un diccionario por código de estudiante y ejecuta toda la
    carga en una transacción. Con guardar=False la deshace (vista previa); con guardar=True la
-   confirma. Así la vista previa muestra exactamente lo que se guardará.
+   confirma y la anota en la bitácora (tabla importacion). Así la vista previa muestra
+   exactamente lo que se guardará.
 """
 
 import json
@@ -311,10 +312,22 @@ def _filas_vista_previa(preparado, carga):
     return filas
 
 
-def procesar(extraido, id_grupo, id_programa, guardar=False):
+def _registrar_importacion(cursor, id_grupo, id_usuario, extraido, resumen):
+    """Anota la importación en la bitácora, en la misma transacción que los datos."""
+    archivos = {tipo: datos["archivo"][:255] for tipo, datos in extraido.items() if datos}
+    cursor.execute("""INSERT INTO importacion (id_grupo, id_usuario, archivo_notas, archivo_inasistencia,
+                          estudiantes_nuevos, estudiantes_vinculados, notas_guardadas, semanas_guardadas)
+                      VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                   (id_grupo, id_usuario, archivos.get(CALIFICACIONES), archivos.get(INASISTENCIA),
+                    resumen["estudiantes"]["nuevos"], resumen["estudiantes"]["vinculados"],
+                    resumen["calificaciones"]["notas"], resumen["inasistencia"]["semanas"]))
+
+
+def procesar(extraido, id_grupo, id_programa, guardar=False, id_usuario=None):
     """Integra los reportes y los carga al grupo en una sola transacción.
 
-    Con guardar=False todo se deshace al final (vista previa); con guardar=True se confirma.
+    Con guardar=False todo se deshace al final (vista previa); con guardar=True se confirma y,
+    si se indica la cuenta (id_usuario), queda anotado en la bitácora.
     Lanza ValueError si los datos no se pueden cargar; en ese caso no se guarda nada.
     """
     inasistencia = extraido.get(INASISTENCIA)
@@ -323,6 +336,8 @@ def procesar(extraido, id_grupo, id_programa, guardar=False):
     preparado = _preparar(extraido)
     with transaccion(confirmar=guardar) as cursor:
         carga = _cargar_en_grupo(cursor, id_grupo, id_programa, preparado)
+        if guardar and id_usuario is not None:
+            _registrar_importacion(cursor, id_grupo, id_usuario, extraido, carga.resumen)
 
     resumen = carga.resumen
     cambios = (resumen["estudiantes"]["nuevos"] + resumen["estudiantes"]["vinculados"]

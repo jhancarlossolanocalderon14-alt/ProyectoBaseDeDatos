@@ -1,41 +1,44 @@
-"""El registro de docente nace de la cuenta: una cuenta con rol «docente» tiene siempre su fila
-en la tabla docente (la que se asigna a los grupos), con el mismo nombre y correo.
+"""El registro de docente es la parte «docente» de una cuenta con ese rol.
 
-Así el administrador crea al docente una sola vez, en «usuario», y en «grupo» lo encuentra con el
-nombre que le puso a la cuenta; no hay que crear ni ligar un segundo registro a mano.
+La tabla docente solo guarda lo propio del docente (su código) y la cuenta a la que pertenece;
+el nombre y el correo están en usuario (la vista v_docente los une). La base garantiza con una
+llave foránea compuesta que solo una cuenta con rol 'docente' tenga registro de docente, así que
+la aplicación debe borrarlo ANTES de quitarle ese rol a la cuenta, y crearlo DESPUÉS de dárselo.
 """
 
 import mysql.connector
 
 from ..database import REGISTRO_EN_USO
 
-LARGO_CORREO_DOCENTE = 100  # la columna docente.correo es más corta que usuario.correo
+
+def codigo_docente(id_usuario):
+    """Código del registro de docente que se crea con la cuenta: DOC-0011."""
+    return f"DOC-{id_usuario:04d}"
 
 
-def sincronizar_docente(cursor, id_usuario, rol_anterior=None):
-    """Crea, actualiza o elimina el registro de docente de una cuenta, según su rol actual.
+def asegurar_docente(cursor, id_usuario):
+    """Crea el registro de docente de la cuenta si tiene rol 'docente' y aún no lo tiene.
 
-    Se ejecuta dentro de la transacción que guarda la cuenta. `rol_anterior` es el rol que tenía
-    antes de guardar (None si la cuenta es nueva): el registro solo se elimina si la cuenta dejó
-    de ser docente. Lanza ValueError si todavía tiene grupos asignados.
-    """
-    cursor.execute("SELECT nombre, correo, rol FROM usuario WHERE id_usuario = %s", (id_usuario,))
-    cuenta = cursor.fetchone() or {"nombre": None, "correo": None, "rol": None}
-    cursor.execute("SELECT id_docente FROM docente WHERE id_usuario = %s", (id_usuario,))
+    Se ejecuta dentro de la transacción que guarda la cuenta, después de guardarla."""
+    cursor.execute("""SELECT u.rol, d.id_docente FROM usuario u
+                      LEFT JOIN docente d ON d.id_usuario = u.id_usuario
+                      WHERE u.id_usuario = %s""", (id_usuario,))
+    cuenta = cursor.fetchone()
+    if cuenta and cuenta["rol"] == "docente" and cuenta["id_docente"] is None:
+        cursor.execute("INSERT INTO docente (cod_docente, id_usuario) VALUES (%s, %s)",
+                       (codigo_docente(id_usuario), id_usuario))
+
+
+def quitar_docente(cursor, id_usuario):
+    """Borra el registro de docente de la cuenta, si tiene. ValueError si todavía dicta grupos.
+
+    Se ejecuta antes de quitarle el rol docente a la cuenta o de eliminarla."""
+    cursor.execute("""SELECT d.id_docente, u.nombre FROM docente d
+                      JOIN usuario u ON u.id_usuario = d.id_usuario
+                      WHERE d.id_usuario = %s""", (id_usuario,))
     docente = cursor.fetchone()
-    nombre, correo, rol = cuenta["nombre"], cuenta["correo"], cuenta["rol"]
-
-    if rol == "docente":
-        if len(correo) > LARGO_CORREO_DOCENTE:
-            raise ValueError(f"El correo de un docente admite hasta {LARGO_CORREO_DOCENTE} caracteres.")
-        if docente:
-            cursor.execute("UPDATE docente SET nombre = %s, correo = %s WHERE id_docente = %s",
-                           (nombre, correo, docente["id_docente"]))
-        else:
-            cursor.execute("INSERT INTO docente (cod_docente, nombre, correo, id_usuario) VALUES (%s, %s, %s, %s)",
-                           (f"DOC-{id_usuario:04d}", nombre, correo, id_usuario))
-    elif docente and rol_anterior == "docente":
-        eliminar_docente(cursor, docente["id_docente"], nombre)
+    if docente:
+        eliminar_docente(cursor, docente["id_docente"], docente["nombre"])
 
 
 def eliminar_docente(cursor, id_docente, nombre=None):
@@ -58,5 +61,5 @@ def sincronizar_todos(cursor):
                       WHERE u.rol = 'docente' AND d.id_docente IS NULL""")
     pendientes = [fila["id_usuario"] for fila in cursor.fetchall()]
     for id_usuario in pendientes:
-        sincronizar_docente(cursor, id_usuario)
+        asegurar_docente(cursor, id_usuario)
     return len(pendientes)

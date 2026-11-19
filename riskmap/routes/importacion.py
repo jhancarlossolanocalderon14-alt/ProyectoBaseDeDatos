@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
                    session, url_for)
 
 from ..auth import requiere_docente
-from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, falta_migracion, mensaje_error_bd
+from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, esquema_desactualizado, mensaje_error_bd
 from ..services import importacion_reportes as reportes
 from ..services.grupos import grupos_del_docente, obtener_grupo_docente
 
@@ -31,7 +31,7 @@ def formulario():
     estado = 200
     try:
         with consulta() as cursor:
-            esquema_anterior = falta_migracion(cursor)
+            esquema_anterior = esquema_desactualizado(cursor)
             # Solo los grupos asignados al docente: no puede importar en otros.
             grupos = grupos_del_docente(cursor, session["usuario"].get("id_usuario"))
             cursor.execute("SELECT id_programa, nombre FROM programa ORDER BY nombre")
@@ -170,7 +170,8 @@ def confirmar():
     try:
         verificar_grupo(pendiente["id_grupo"])
         extraido = reportes.leer_temporal(current_app.instance_path, pendiente["token"])
-        resultado = reportes.procesar(extraido, pendiente["id_grupo"], pendiente["id_programa"], guardar=True)
+        resultado = reportes.procesar(extraido, pendiente["id_grupo"], pendiente["id_programa"], guardar=True,
+                                      id_usuario=session["usuario"]["id_usuario"])
     except PermissionError:
         descartar_importacion()
         abort(403)

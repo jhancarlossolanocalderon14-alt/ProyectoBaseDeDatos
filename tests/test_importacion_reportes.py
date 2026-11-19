@@ -169,7 +169,7 @@ class ProcesarTests(unittest.TestCase):
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
             CREATE TABLE programa (id_programa INTEGER PRIMARY KEY, nombre TEXT);
-            CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, nombre TEXT);
+            CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, anio INTEGER, numero INTEGER, nombre TEXT);
             CREATE TABLE asignatura (id_asignatura INTEGER PRIMARY KEY, nombre TEXT, semestre INTEGER,
                 id_programa INTEGER);
             CREATE TABLE grupo (id_grupo INTEGER PRIMARY KEY, cod_grupo TEXT, nombre TEXT,
@@ -179,11 +179,11 @@ class ProcesarTests(unittest.TestCase):
             CREATE TABLE matricula (id_matricula INTEGER PRIMARY KEY, id_grupo INTEGER, id_estudiante INTEGER,
                 porcentaje_inasistencia NUMERIC, UNIQUE (id_grupo, id_estudiante));
             CREATE TABLE calificacion (id_calificacion INTEGER PRIMARY KEY, id_matricula INTEGER,
-                corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, corte));
+                id_corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, id_corte));
             CREATE TABLE inasistencia (id_inasistencia INTEGER PRIMARY KEY, id_matricula INTEGER,
                 semana INTEGER, cantidad INTEGER, UNIQUE (id_matricula, semana));
             INSERT INTO programa VALUES (2, 'Ingeniería de Datos');
-            INSERT INTO periodo VALUES (1, '2026-2');
+            INSERT INTO periodo VALUES (1, 2026, 2, '2026-2');
             INSERT INTO asignatura VALUES (1, 'Estructura de Datos', 3, 2);
             INSERT INTO grupo VALUES (1, 'G01', 'Grupo A', 1, 1);
             INSERT INTO estudiante VALUES (10, '20260000001', 2, 'Ana Pérez', 'ana@test.co');
@@ -235,7 +235,7 @@ class ProcesarTests(unittest.TestCase):
              ("20260000099", 2, "SOLO INASISTENCIA", None)])
         self.assertEqual(self.contar("matricula"), 5)
         self.assertEqual([tuple(f) for f in self.db.execute("""
-            SELECT e.cod_estudiante, c.corte, c.nota FROM calificacion c
+            SELECT e.cod_estudiante, c.id_corte, c.nota FROM calificacion c
             JOIN matricula m ON m.id_matricula = c.id_matricula
             JOIN estudiante e ON e.id_estudiante = m.id_estudiante ORDER BY 1, 2""")],
             [("20260000001", 1, 4.5), ("20260000002", 1, 3)])  # P2 en 0 para todos: sin fila
@@ -277,6 +277,21 @@ class ProcesarTests(unittest.TestCase):
             with self.subTest(mensaje=mensaje), self.assertRaisesRegex(ValueError, mensaje):
                 reportes.procesar(*argumentos, guardar=True)
         self.assertEqual((self.contar("estudiante"), self.contar("matricula")), (1, 0))
+
+    def test_confirmed_import_is_logged_with_its_account(self):
+        self.db.executescript("""CREATE TABLE importacion (id_importacion INTEGER PRIMARY KEY, id_grupo INTEGER,
+            id_usuario INTEGER, archivo_notas TEXT, archivo_inasistencia TEXT, estudiantes_nuevos INTEGER,
+            estudiantes_vinculados INTEGER, notas_guardadas INTEGER, semanas_guardadas INTEGER);""")
+        reportes.procesar(self.extraido(), 1, 2, guardar=False, id_usuario=7)  # la vista previa no se anota
+        self.assertEqual(self.contar("importacion"), 0)
+        resultado = reportes.procesar(self.extraido(), 1, 2, guardar=True, id_usuario=7)
+        fila = self.db.execute("SELECT * FROM importacion").fetchone()
+        resumen = resultado["resumen"]
+        self.assertEqual((fila["id_grupo"], fila["id_usuario"], fila["archivo_notas"], fila["archivo_inasistencia"]),
+                         (1, 7, NOTAS["archivo"], INASISTENCIA["archivo"]))
+        self.assertEqual((fila["estudiantes_nuevos"], fila["notas_guardadas"], fila["semanas_guardadas"]),
+                         (resumen["estudiantes"]["nuevos"], resumen["calificaciones"]["notas"],
+                          resumen["inasistencia"]["semanas"]))
 
     def test_database_error_rolls_back_everything(self):
         self.db.executescript("""CREATE TRIGGER fallar BEFORE INSERT ON inasistencia
@@ -376,7 +391,7 @@ class RutasImportacionTests(unittest.TestCase):
     @patch("riskmap.database.conectar")
     def test_form_shows_context_and_drop_zone(self, conectar):
         self.login()
-        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"version": 7}  # estructura vigente
         conectar.return_value.cursor.return_value.fetchall.side_effect = [
             [{"id_grupo": 1, "cod_grupo": "G01", "nombre": "Grupo A", "asignatura": "Estructura de Datos",
               "semestre": 3, "id_programa": 2, "periodo": "2026-2"}],
@@ -394,7 +409,7 @@ class RutasImportacionTests(unittest.TestCase):
     @patch("riskmap.database.conectar")
     def test_empty_database_tells_the_teacher_what_to_ask_for(self, conectar):
         self.login()
-        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"version": 7}  # estructura vigente
         conectar.return_value.cursor.return_value.fetchall.side_effect = [[], []]
         html = self.client.get("/importar-reportes").get_data(as_text=True)
         for texto in ("no hay grupos ni programas registrados", "No hay grupos registrados",
@@ -526,7 +541,7 @@ class RutasImportacionTests(unittest.TestCase):
     @patch("riskmap.database.conectar")
     def test_teacher_sees_only_own_groups(self, conectar):
         self.login("docente")
-        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"version": 7}  # estructura vigente
         cursor = conectar.return_value.cursor.return_value
         cursor.fetchall.side_effect = [
             [{"id_grupo": 1, "cod_grupo": "G01", "nombre": "Grupo A", "asignatura": "Estructura de Datos",

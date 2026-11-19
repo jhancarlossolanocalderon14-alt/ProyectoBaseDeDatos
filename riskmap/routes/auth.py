@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from werkzeug.security import check_password_hash
 
 from ..auth import CAMPOS_SESION
-from ..database import asegurar_tabla_usuarios, consulta
+from ..database import MENSAJE_ESQUEMA_ANTERIOR, EsquemaDesactualizado, comprobar_esquema, consulta
 
 bp = Blueprint("auth", __name__)
 
@@ -17,11 +17,11 @@ def destino_seguro(siguiente):
     return url_for("main.inicio")
 
 
-def preparar_tabla_usuarios():
-    """Crea la tabla usuario la primera vez que se necesita, no en cada visita a /login."""
-    if not current_app.config.get("TABLA_USUARIOS_LISTA"):
-        asegurar_tabla_usuarios()
-        current_app.config["TABLA_USUARIOS_LISTA"] = True
+def verificar_esquema_una_vez():
+    """Comprueba la versión de la estructura de la base la primera vez, no en cada visita a /login."""
+    if not current_app.config.get("ESQUEMA_VERIFICADO"):
+        comprobar_esquema()
+        current_app.config["ESQUEMA_VERIFICADO"] = True
 
 
 def buscar_cuenta(correo):
@@ -35,10 +35,13 @@ def buscar_cuenta(correo):
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     try:
-        preparar_tabla_usuarios()
+        verificar_esquema_una_vez()
         cuenta = None
         if request.method == "POST":
             cuenta = buscar_cuenta(request.form.get("correo", "").strip().lower())
+    except EsquemaDesactualizado:
+        flash(MENSAJE_ESQUEMA_ANTERIOR, "error")
+        return render_template("auth/login.html", titulo="Iniciar sesión"), 503
     except mysql.connector.Error as error:
         # El detalle técnico va al registro del servidor; la persona ve qué pasó y qué hacer.
         current_app.logger.error("Sin conexión con MySQL en el inicio de sesión: %s", error)

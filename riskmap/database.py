@@ -1,5 +1,6 @@
-"""Conexión a MySQL, errores de la base que la aplicación interpreta y tabla de cuentas."""
+"""Conexión a MySQL, versión de la estructura y errores de la base que la aplicación interpreta."""
 
+import re
 from contextlib import contextmanager
 
 import mysql.connector
@@ -17,18 +18,59 @@ COLUMNA_INEXISTENTE = errorcode.ER_BAD_FIELD_ERROR    # 1054
 REGISTRO_EN_USO = {errorcode.ER_ROW_IS_REFERENCED_2, errorcode.ER_ROW_IS_REFERENCED}  # 1451, 1217
 # Se repite un valor de una columna UNIQUE.
 VALOR_DUPLICADO = errorcode.ER_DUP_ENTRY              # 1062
+# Un trigger rechazó el cambio (SIGNAL): el mensaje ya está escrito para la persona.
+RECHAZO_DE_TRIGGER = errorcode.ER_SIGNAL_EXCEPTION    # 1644
+# Una restricción CHECK no se cumple: 4025 en MariaDB, 3819 en MySQL 8.
+CHECK_INCUMPLIDO = {4025, 3819}
+
+# Versión de database/uni_alert.sql que necesita esta aplicación (tabla version_esquema).
+VERSION_ESQUEMA = 7
 
 MENSAJE_ESQUEMA_ANTERIOR = (
-    "La base de datos tiene la estructura anterior (no tiene la tabla matricula o la tabla "
-    "regla_alerta). Importa en phpMyAdmin, sobre la base uni_alert, las migraciones que falten de "
-    "database/migraciones/ (005_matricula_y_semanas.sql y luego 006_reglas_y_ajustes.sql) "
-    "y vuelve a intentarlo.")
+    "La base de datos tiene la estructura anterior. Desde la carpeta del proyecto ejecuta "
+    "«python scripts/migrar_esquema.py» (prueba, no cambia nada) y luego "
+    "«python scripts/migrar_esquema.py --aplicar», y vuelve a intentarlo.")
 MENSAJE_SIN_CONEXION = "No se pudo consultar la base de datos. Verifica la conexión e inténtalo de nuevo."
 
 
 def es_esquema_anterior(error):
     """True si el error de MySQL se debe a una tabla o columna que no existe todavía."""
     return getattr(error, "errno", None) in (TABLA_INEXISTENTE, COLUMNA_INEXISTENTE)
+
+
+# Qué significa para la persona cada restricción CHECK de database/uni_alert.sql.
+MENSAJES_CHECK = {
+    "chk_programa_semestres": "La cantidad de semestres del programa debe estar entre 1 y 12.",
+    "chk_asignatura_semestre": "El semestre de la asignatura debe estar entre 1 y 12.",
+    "chk_periodo_anio": "El año del periodo debe estar entre 2000 y 2100.",
+    "chk_periodo_numero": "El número del periodo debe ser 1, 2 o 3 (intersemestral).",
+    "chk_usuario_director": "Una cuenta de Director de Programa debe tener un programa asignado.",
+    "chk_docente_rol": "Un registro de docente solo puede pertenecer a una cuenta con rol Docente.",
+    "chk_matricula_porcentaje": "El porcentaje de inasistencia debe estar entre 0 y 100.",
+    "chk_calificacion_nota": "La nota debe estar entre 0 y 5.",
+    "chk_inasistencia_semana": "La semana debe estar entre 1 y 30.",
+    "chk_corte_peso": "El peso del corte debe ser mayor que 0 y como máximo 1 (por ejemplo 0,30).",
+    "chk_regla_puntos": "Los puntos de una regla no pueden pasar de 100.",
+    "chk_regla_minimo": "El valor mínimo de una regla no puede ser negativo.",
+    "chk_nivel_minimo": "El puntaje mínimo de un nivel no puede pasar de 100.",
+    "chk_importacion_archivo": "Una importación debe tener al menos un archivo.",
+}
+
+
+def mensaje_restriccion(error):
+    """Mensaje para la persona si un trigger o un CHECK rechazó el cambio; None si es otro error."""
+    errno = getattr(error, "errno", None)
+    if errno == RECHAZO_DE_TRIGGER:
+        return error.msg  # lo escribió el trigger en español
+    if errno in CHECK_INCUMPLIDO:
+        nombre = re.search(r"[`'](chk_\w+)[`']", error.msg or "")
+        return MENSAJES_CHECK.get(nombre.group(1) if nombre else "",
+                                  "El dato no cumple una de las reglas de la base de datos.")
+    return None
+
+
+class EsquemaDesactualizado(Exception):
+    """La base no tiene la versión de la estructura que necesita la aplicación."""
 
 
 def mensaje_error_bd(error, alternativo=MENSAJE_SIN_CONEXION):
@@ -114,26 +156,25 @@ def transaccion(confirmar=True):
 
 
 # ---------- Estructura de la base ----------
-def falta_migracion(cursor):
-    """True si a la base le falta la tabla matricula (migración 005) o regla_alerta (006)."""
-    cursor.execute("""SELECT COUNT(*) AS n FROM information_schema.tables
-                      WHERE table_schema = DATABASE() AND table_name IN ('matricula', 'regla_alerta')""")
+def version_esquema(cursor):
+    """Versión de la estructura de la base, o 0 si es anterior a la tabla version_esquema."""
+    try:
+        cursor.execute("SELECT MAX(version) AS version FROM version_esquema")
+    except mysql.connector.Error as error:
+        if error.errno == TABLA_INEXISTENTE:
+            return 0
+        raise
     fila = cursor.fetchone()
-    return fila is not None and fila["n"] < 2  # falta alguna de las dos tablas
+    return (fila["version"] if fila else None) or 0
 
 
-def asegurar_tabla_usuarios():
-    """Crea la tabla usuario si todavía no existe (bases anteriores a la migración 000)."""
-    with transaccion() as cursor:
-        cursor.execute("""CREATE TABLE IF NOT EXISTS usuario (
-            id_usuario INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            nombre VARCHAR(100) NOT NULL,
-            correo VARCHAR(150) NOT NULL UNIQUE,
-            password_hash VARCHAR(255) NOT NULL,
-            rol ENUM('docente','director_programa','administrador') NOT NULL,
-            id_programa INT NULL,
-            CONSTRAINT fk_usuario_programa FOREIGN KEY (id_programa)
-              REFERENCES programa(id_programa) ON DELETE RESTRICT ON UPDATE RESTRICT,
-            CONSTRAINT chk_usuario_director
-              CHECK (rol <> 'director_programa' OR id_programa IS NOT NULL)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""")
+def esquema_desactualizado(cursor):
+    """True si la base tiene una estructura anterior a la que necesita la aplicación."""
+    return version_esquema(cursor) < VERSION_ESQUEMA
+
+
+def comprobar_esquema():
+    """EsquemaDesactualizado si la base no tiene la estructura que necesita la aplicación."""
+    with consulta() as cursor:
+        if esquema_desactualizado(cursor):
+            raise EsquemaDesactualizado(MENSAJE_ESQUEMA_ANTERIOR)

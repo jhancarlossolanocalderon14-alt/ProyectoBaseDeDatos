@@ -6,18 +6,27 @@ from werkzeug.security import generate_password_hash
 
 from ..auth import requiere_admin
 from ..constants import GRUPOS_TABLAS, TABLAS
-from ..database import REGISTRO_EN_USO, VALOR_DUPLICADO, consulta, transaccion
-from ..services.docentes import eliminar_docente, sincronizar_docente
+from ..database import REGISTRO_EN_USO, VALOR_DUPLICADO, consulta, mensaje_restriccion, transaccion
+from ..services.docentes import asegurar_docente, quitar_docente
 from ..services.schema import obtener_campos
 
 bp = Blueprint("admin", __name__)
 
-# Tablas que no se crean ni se editan a mano: se mantienen solas a partir de otra. El registro de
-# docente lo crea y actualiza la cuenta (usuario con rol docente); solo se puede eliminar.
-SOLO_LECTURA = {"docente": "Los docentes se crean desde la tabla usuario: al crear una cuenta con rol "
-                           "Docente, su registro aparece aquí solo."}
-
 ACCIONES = ("crear", "actualizar", "eliminar")
+
+# Tablas que no se administran libremente: (acciones permitidas, explicación para la persona).
+# Las demás admiten crear, actualizar y eliminar.
+PERMISOS = {
+    "docente": ({"eliminar"}, "Los docentes se crean desde la tabla usuario: al crear una cuenta con rol "
+                              "Docente, su registro aparece aquí solo. Su nombre y su correo son los de la cuenta."),
+    "rol": (set(), "Los roles los usa la aplicación para decidir los permisos; no se crean ni se cambian aquí."),
+    "indicador": (set(), "Los indicadores los calcula el motor de alertas; sus reglas se ajustan en regla_alerta."),
+    "corte": ({"actualizar"}, "Los cortes corresponden a las columnas P1, P2 y Exa del reporte de notas: aquí "
+                              "solo se ajustan su nombre y su peso en la nota final."),
+    "importacion": (set(), "La bitácora la escribe la aplicación al confirmar cada importación; no se modifica."),
+}
+# Columnas que se pueden editar cuando la tabla solo permite algunas.
+EDITABLES = {"corte": {"nombre", "peso"}}
 
 # Qué datos pueden impedir el borrado de cada tabla.
 DEPENDENCIAS = {
@@ -25,10 +34,17 @@ DEPENDENCIAS = {
     "periodo": "grupos",
     "asignatura": "grupos",
     "docente": "grupos",
-    "estudiante": "matrículas con calificaciones o inasistencias",
-    "grupo": "matrículas con calificaciones o inasistencias",
-    "matricula": "calificaciones o inasistencias",
+    "estudiante": "matrículas",
+    "grupo": "matrículas o importaciones registradas",
+    "usuario": "importaciones registradas a su nombre",
+    "rol": "cuentas de usuario",
+    "indicador": "reglas de alerta",
+    "corte": "calificaciones",
 }
+
+
+def permitidas(tabla):
+    return PERMISOS.get(tabla, (set(ACCIONES), None))[0]
 
 
 @bp.route("/admin")
@@ -47,11 +63,12 @@ def admin_tabla(tabla):
         campos, pk = obtener_campos(cursor, tabla)
         cursor.execute(f"SELECT * FROM `{tabla}` ORDER BY `{pk}` DESC LIMIT 500")
         filas = cursor.fetchall()
-        if request.args.get("editar"):
+        if request.args.get("editar") and "actualizar" in permitidas(tabla):
             cursor.execute(f"SELECT * FROM `{tabla}` WHERE `{pk}`=%s", (request.args["editar"],))
             registro = cursor.fetchone()
     return render_template("admin/tabla.html", titulo=tabla, tabla=tabla, campos=campos, pk=pk, filas=filas,
-                           registro=registro, solo_lectura=SOLO_LECTURA.get(tabla))
+                           registro=registro, permisos=permitidas(tabla), aviso=PERMISOS.get(tabla, (None, None))[1],
+                           editables=EDITABLES.get(tabla))
 
 
 def bloqueo_propia_cuenta(tabla, accion, formulario):
@@ -70,10 +87,11 @@ def bloqueo_propia_cuenta(tabla, accion, formulario):
 def _valores_formulario(campos, tabla, accion, formulario):
     """{columna: valor} del formulario: un campo vacío se guarda como NULL y la contraseña de
     una cuenta se guarda como hash (vacía al editar = no se cambia)."""
+    editables = EDITABLES.get(tabla)
     valores = {}
     for campo in campos:
         nombre = campo["name"]
-        if campo["auto"]:
+        if campo["auto"] or (editables is not None and nombre not in editables):
             continue
         valor = formulario.get(nombre, "").strip()
         if tabla == "usuario" and nombre == "clave":
@@ -91,40 +109,38 @@ def _crear(cursor, tabla, valores):
     marcadores = ", ".join(["%s"] * len(valores))
     cursor.execute(f"INSERT INTO `{tabla}` ({columnas}) VALUES ({marcadores})", tuple(valores.values()))
     if tabla == "usuario":
-        sincronizar_docente(cursor, cursor.lastrowid)
+        asegurar_docente(cursor, cursor.lastrowid)
 
 
 def _actualizar(cursor, tabla, pk, pk_valor, valores):
     if not valores:
         raise ValueError("No hay campos para actualizar.")
-    rol_anterior = None
-    if tabla == "usuario":
-        cursor.execute("SELECT rol FROM usuario WHERE id_usuario=%s", (pk_valor,))
-        anterior = cursor.fetchone()
-        rol_anterior = anterior["rol"] if anterior else None
+    if tabla == "usuario" and "rol" in valores and valores["rol"] != "docente":
+        # La llave compuesta docente → usuario no deja quitar el rol con el registro de docente
+        # puesto: primero se borra (ValueError si todavía dicta grupos).
+        quitar_docente(cursor, pk_valor)
     asignaciones = ", ".join(f"`{columna}`=%s" for columna in valores)
     cursor.execute(f"UPDATE `{tabla}` SET {asignaciones} WHERE `{pk}`=%s", (*valores.values(), pk_valor))
     if tabla == "usuario":
-        sincronizar_docente(cursor, int(pk_valor), rol_anterior)
+        asegurar_docente(cursor, int(pk_valor))
 
 
 def _eliminar(cursor, tabla, pk, pk_valor):
     if tabla == "usuario":
-        # El registro de docente de la cuenta se va con ella (si ya no dicta grupos).
-        cursor.execute("SELECT id_docente, nombre FROM docente WHERE id_usuario=%s", (pk_valor,))
-        docente = cursor.fetchone()
-        if docente:
-            eliminar_docente(cursor, docente["id_docente"], docente["nombre"])
+        quitar_docente(cursor, pk_valor)  # el registro de docente se va con la cuenta
     cursor.execute(f"DELETE FROM `{tabla}` WHERE `{pk}`=%s", (pk_valor,))
 
 
 def _mensaje_integridad(tabla, error):
     """Explicación para la persona de por qué la base rechazó el cambio."""
     if error.errno in REGISTRO_EN_USO:
-        return (f"No se puede eliminar: este registro de {tabla} tiene datos asociados "
+        return (f"No se puede eliminar ni cambiar: este registro de {tabla} tiene datos asociados "
                 f"({DEPENDENCIAS.get(tabla, 'otros registros')}). Elimina o reasigna primero esos datos.")
     if error.errno == VALOR_DUPLICADO:
         return "Ya existe un registro con ese valor (código, correo o nombre repetido)."
+    restriccion = mensaje_restriccion(error)
+    if restriccion:
+        return f"No se pudo guardar: {restriccion}"
     current_app.logger.exception("Restricción de la base al guardar en %s", tabla)
     return ("No se pudo guardar: el registro no cumple las reglas de la base de datos "
             "(revisa los campos obligatorios y las referencias a otras tablas).")
@@ -140,8 +156,8 @@ def guardar_registro(tabla):
     if accion not in ACCIONES or (accion != "crear" and not pk_valor):
         abort(400)
     volver = redirect(url_for("admin.admin_tabla", tabla=tabla))
-    if tabla in SOLO_LECTURA and accion != "eliminar":
-        flash(SOLO_LECTURA[tabla], "error")
+    if accion not in permitidas(tabla):
+        flash(PERMISOS[tabla][1], "error")
         return volver
     bloqueo = bloqueo_propia_cuenta(tabla, accion, request.form)
     if bloqueo:
@@ -166,6 +182,12 @@ def guardar_registro(tabla):
     except mysql.connector.DataError:
         current_app.logger.exception("Dato inválido al guardar en %s", tabla)
         flash("No se pudo guardar: algún dato no tiene el formato o la longitud permitida.", "error")
+    except mysql.connector.DatabaseError as error:
+        restriccion = mensaje_restriccion(error)  # trigger (1644) o CHECK de MySQL 8 (3819)
+        if restriccion is None:
+            current_app.logger.exception("No se pudo guardar el registro en %s", tabla)
+        flash(f"No se pudo guardar: {restriccion}" if restriccion else
+              "No se pudo guardar el registro por un error de la base de datos. Inténtalo de nuevo.", "error")
     except Exception:
         current_app.logger.exception("No se pudo guardar el registro en %s", tabla)
         flash("No se pudo guardar el registro por un error de la base de datos. Inténtalo de nuevo.", "error")

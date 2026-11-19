@@ -5,13 +5,14 @@
 <div class="banda-cabeza">
   <div class="banda-titulo">
     <h1>Administrar: {{ tabla }}</h1>
-    <p class="banda-contexto">{{ solo_lectura or 'Los campos de clave primaria automática se generan al guardar.' }}</p>
+    <p class="banda-contexto">{{ aviso or 'Los campos de clave primaria automática y las fechas se generan al guardar.' }}</p>
   </div>
 </div>
 {% endblock %}
 
 {% block contenido %}
-{% if not solo_lectura %}
+{% set acciones_fila = 'actualizar' in permisos or 'eliminar' in permisos %}
+{% if (registro and 'actualizar' in permisos) or (not registro and 'crear' in permisos) %}
 <section class="card{{ ' card-editando' if registro }}">
   <div class="card-cabeza"><h2>{{ 'Editar registro' if registro else 'Crear registro' }}</h2></div>
   <form method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}">
@@ -23,10 +24,11 @@
     <div class="grid">
       {% for campo in campos %}
         {% if not campo.auto %}
+        {% set bloqueado = editables is not none and campo.name not in editables %}
         <div>
           <label for="campo-{{ campo.name }}">{{ campo.name }}{% if campo.required %} *{% endif %}</label>
           {% if campo.options is not none %}
-            <select id="campo-{{ campo.name }}" name="{{ campo.name }}" {% if campo.required %}required{% endif %}>
+            <select id="campo-{{ campo.name }}" name="{{ campo.name }}" {% if campo.required %}required{% endif %}{% if bloqueado %} disabled{% endif %}>
               <option value="">{{ 'Selecciona…' if not campo.required else 'Selecciona un valor' }}</option>
               {% for value, label in campo.options %}
                 <option value="{{ value }}" {% if registro and registro[campo.name]|string == value|string %}selected{% endif %}>{{ label }}</option>
@@ -35,7 +37,7 @@
           {% else %}
             <input id="campo-{{ campo.name }}" name="{{ campo.name }}"
               value="{{ registro[campo.name] if registro and registro[campo.name] is not none else '' }}"
-              {% if campo.required %}required{% endif %}
+              {% if campo.required %}required{% endif %}{% if bloqueado %} disabled{% endif %}
               {% if campo.input_type %}type="{{ campo.input_type }}"{% endif %}
               {% if campo.input_type == 'number' %}step="any"{% endif %}
               {% if campo.name == 'clave' %}autocomplete="new-password" placeholder="{{ 'Dejar vacía para conservarla' if registro else 'Contraseña inicial' }}"{% endif %}>
@@ -58,7 +60,7 @@
       <thead>
         <tr>
           {% for c in campos %}{% if c.name != 'password_hash' %}<th scope="col">{{ c.name }}</th>{% endif %}{% endfor %}
-          <th scope="col">Acciones</th>
+          {% if acciones_fila %}<th scope="col">Acciones</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -67,20 +69,24 @@
           {% for c in campos %}
             {% if c.name != 'password_hash' %}<td>{% if c.name == 'clave' %}••••••{% elif c.etiquetas and fila[c.name] in c.etiquetas %}{{ c.etiquetas[fila[c.name]] }} <small class="muted">(id {{ fila[c.name] }})</small>{% else %}{{ fila[c.name] }}{% endif %}</td>{% endif %}
           {% endfor %}
+          {% if acciones_fila %}
           <td>
             <div class="actions">
-              {% if not solo_lectura %}<a class="button secondary boton-fila" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">{{ ui.icono('editar') }}Editar</a>{% endif %}
+              {% if 'actualizar' in permisos %}<a class="button secondary boton-fila" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">{{ ui.icono('editar') }}Editar</a>{% endif %}
+              {% if 'eliminar' in permisos %}
               <form class="inline" method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}" onsubmit="return confirm('¿Eliminar este registro?')">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="accion" value="eliminar">
                 <input type="hidden" name="pk_value" value="{{ fila[pk] }}">
                 <button class="danger boton-fila">{{ ui.icono('eliminar') }}Eliminar</button>
               </form>
+              {% endif %}
             </div>
           </td>
+          {% endif %}
         </tr>
         {% else %}
-          <tr><td colspan="{{ campos|length + 1 }}" class="vacio">No hay registros.</td></tr>
+          <tr><td colspan="{{ campos|length + (1 if acciones_fila else 0) }}" class="vacio">No hay registros.</td></tr>
         {% endfor %}
       </tbody>
     </table>

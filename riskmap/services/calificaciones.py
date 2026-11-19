@@ -10,7 +10,7 @@ from ..database import consulta, transaccion
 from .grupos import bloquear_grupo, obtener_grupo_docente
 from .matriculas import matriculas_por_codigo
 
-# Columna del reporte → número de corte en la tabla calificacion.
+# Columna del reporte → id_corte (tabla corte, donde está también su peso en la nota final).
 CORTES = {"P1": 1, "P2": 2, "Exa": 3}
 MINIMA, MAXIMA = Decimal(NOTA_MINIMA), Decimal(NOTA_MAXIMA)
 FILAS_DE_TITULO = 3  # el encabezado puede estar en la fila 1, 2 o 3
@@ -116,10 +116,10 @@ def guardar_calificaciones(cursor, id_grupo, registros, resumen):
         return
     # Dos lecturas para todo el grupo y escrituras en lote, en vez de 2 o 3 consultas por nota.
     matriculas = matriculas_por_codigo(cursor, id_grupo)
-    cursor.execute("""SELECT c.id_calificacion, c.id_matricula, c.corte FROM calificacion c
+    cursor.execute("""SELECT c.id_calificacion, c.id_matricula, c.id_corte FROM calificacion c
                       JOIN matricula m ON m.id_matricula = c.id_matricula
                       WHERE m.id_grupo = %s""", (id_grupo,))
-    existentes = {(fila["id_matricula"], fila["corte"]): fila["id_calificacion"] for fila in cursor.fetchall()}
+    existentes = {(fila["id_matricula"], fila["id_corte"]): fila["id_calificacion"] for fila in cursor.fetchall()}
 
     nuevas, reemplazos = [], []
     for registro in registros:
@@ -136,7 +136,7 @@ def guardar_calificaciones(cursor, id_grupo, registros, resumen):
     if reemplazos:
         cursor.executemany("UPDATE calificacion SET nota = %s WHERE id_calificacion = %s", reemplazos)
     if nuevas:
-        cursor.executemany("INSERT INTO calificacion (id_matricula, corte, nota) VALUES (%s, %s, %s)", nuevas)
+        cursor.executemany("INSERT INTO calificacion (id_matricula, id_corte, nota) VALUES (%s, %s, %s)", nuevas)
     resumen["creados"] += len(nuevas)
     resumen["actualizados"] += len(reemplazos)
 
@@ -158,9 +158,9 @@ def consultar_calificaciones(id_usuario, id_grupo):
         grupo = obtener_grupo_docente(cursor, id_usuario, id_grupo)
         # Una fila por estudiante matriculado, con las notas por corte pasadas a columnas.
         cursor.execute("""SELECT e.cod_estudiante, e.nombre,
-                                 MAX(CASE WHEN c.corte = 1 THEN c.nota END) AS corte_1,
-                                 MAX(CASE WHEN c.corte = 2 THEN c.nota END) AS corte_2,
-                                 MAX(CASE WHEN c.corte = 3 THEN c.nota END) AS corte_3
+                                 MAX(CASE WHEN c.id_corte = 1 THEN c.nota END) AS corte_1,
+                                 MAX(CASE WHEN c.id_corte = 2 THEN c.nota END) AS corte_2,
+                                 MAX(CASE WHEN c.id_corte = 3 THEN c.nota END) AS corte_3
                           FROM matricula m
                           JOIN estudiante e ON e.id_estudiante = m.id_estudiante
                           LEFT JOIN calificacion c ON c.id_matricula = m.id_matricula

@@ -10,13 +10,14 @@ SELECT_GRUPO = """SELECT g.id_grupo, g.cod_grupo, g.nombre, a.nombre AS asignatu
                   JOIN asignatura a ON a.id_asignatura = g.id_asignatura
                   JOIN periodo p ON p.id_periodo = g.id_periodo"""
 
-# La cuenta se liga al docente con docente.id_usuario (no por correo, que puede cambiar), y solo
-# cuenta mientras la cuenta conserve el rol docente.
+# La cuenta se liga al docente con docente.id_usuario (no por correo, que puede cambiar). La base
+# ya impide que una cuenta sin rol docente tenga registro de docente (llave compuesta); el filtro
+# por rol se deja como segunda defensa.
 DEL_DOCENTE = """ JOIN docente d ON d.id_docente = g.id_docente
                   JOIN usuario u ON u.id_usuario = d.id_usuario
                   WHERE d.id_usuario = %s AND u.rol = 'docente'"""
 
-ORDEN = " ORDER BY p.nombre DESC, g.cod_grupo"
+ORDEN = " ORDER BY p.anio DESC, p.numero DESC, g.cod_grupo"
 
 
 def listar_grupos(cursor):

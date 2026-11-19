@@ -93,7 +93,7 @@ class VincularEstudiantesTests(unittest.TestCase):
         self.assertEqual(validar_estudiantes([("0042", " Cero ", " c@test.co "), (" 0043", "Sin", None)]),
                          [("0042", "Cero", "c@test.co"), ("0043", "Sin", None)])
         for fila in (("0" * 51, "Largo", "l@test.co"), ("005", "X" * 101, "x@test.co"),
-                     ("006", "Correo", "c" * 101)):
+                     ("006", "Correo", "c" * 151)):
             with self.subTest(fila=fila[0][:5]), self.assertRaisesRegex(ValueError, "longitud"):
                 validar_estudiantes([fila])
         for fila in (("", "Nombre", "a@test.co"), ("007", "", "a@test.co"), ("008", "Nombre", "")):
