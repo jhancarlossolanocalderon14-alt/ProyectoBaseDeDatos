@@ -9,9 +9,8 @@ from unittest.mock import patch
 import pandas as pd
 
 from riskmap import create_app
-from riskmap.services.calificaciones import (
-    consultar_calificaciones, importar_calificaciones, leer_calificaciones, listar_grupos_docente,
-)
+from riskmap.services.calificaciones import consultar_calificaciones, importar_calificaciones, leer_calificaciones
+from riskmap.services.grupos import listar_grupos_docente
 
 
 def excel(filas, columnas=("Código", "P1", "P2", "Exa"), fila_encabezado=0):
@@ -64,7 +63,8 @@ class CalificacionesTests(unittest.TestCase):
         self.db.executescript("""
             CREATE TABLE usuario (id_usuario INTEGER PRIMARY KEY, correo TEXT, rol TEXT);
             CREATE TABLE docente (id_docente INTEGER PRIMARY KEY, correo TEXT, id_usuario INTEGER);
-            CREATE TABLE asignatura (id_asignatura INTEGER PRIMARY KEY, nombre TEXT);
+            CREATE TABLE asignatura (id_asignatura INTEGER PRIMARY KEY, nombre TEXT, semestre INTEGER,
+                                     id_programa INTEGER);
             CREATE TABLE periodo (id_periodo INTEGER PRIMARY KEY, nombre TEXT);
             CREATE TABLE grupo (id_grupo INTEGER PRIMARY KEY, cod_grupo TEXT, nombre TEXT,
                                 id_docente INTEGER, id_asignatura INTEGER, id_periodo INTEGER);
@@ -75,7 +75,7 @@ class CalificacionesTests(unittest.TestCase):
                                       corte INTEGER, nota NUMERIC, UNIQUE (id_matricula, corte));
             INSERT INTO usuario VALUES (1, ' docente@test.co ', 'docente'), (2, 'otro@test.co', 'docente');
             INSERT INTO docente VALUES (1, 'DOCENTE@test.co', 1), (2, 'otro@test.co', 2);
-            INSERT INTO asignatura VALUES (1, 'Matemáticas');
+            INSERT INTO asignatura VALUES (1, 'Matemáticas', 1, 1);
             INSERT INTO periodo VALUES (1, '2026-2');
             INSERT INTO grupo VALUES (1, 'G01', 'Grupo A', 1, 1, 1), (2, 'G02', 'Grupo B', 2, 1, 1);
             INSERT INTO estudiante VALUES (10, '001', 'Ana'), (11, '002', 'Luis'), (12, '003', 'Pedro');
@@ -83,7 +83,7 @@ class CalificacionesTests(unittest.TestCase):
             INSERT INTO calificacion VALUES (1, 1, 1, 3.5), (2, 1, 2, 4);
         """)
         self.addCleanup(self.db.close)
-        parche = patch("riskmap.services.calificaciones.conectar", return_value=ConexionTemporal(self.db))
+        parche = patch("riskmap.database.conectar", return_value=ConexionTemporal(self.db))
         parche.start()
         self.addCleanup(parche.stop)
         # La sesión de prueba no está en MySQL: se acepta tal como está.

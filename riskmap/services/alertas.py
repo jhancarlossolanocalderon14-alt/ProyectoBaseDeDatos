@@ -22,7 +22,8 @@ PUNTOS_POR_ROJA = 15
 PUNTOS_POR_AMARILLA = 5
 COLORES = ("verde", "amarillo", "rojo")
 SIN_DATOS = "sin_datos"
-CORTES = (("corte_1", "P1"), ("corte_2", "P2"), ("corte_3", "Exa"))
+# Columnas de v_resumen_matricula con la nota de cada corte, y su nombre en el reporte.
+COLUMNAS_CORTE = (("corte_1", "P1"), ("corte_2", "P2"), ("corte_3", "Exa"))
 
 
 # ---------- Consultas ----------
@@ -110,7 +111,7 @@ def evaluar_matricula(fila, reglas, niveles):
     detalle = []
     promedio = fila.get("promedio_disponible")
     porcentaje = fila.get("porcentaje_inasistencia")
-    notas = [fila[columna] for columna, _ in CORTES if fila.get(columna) is not None]
+    notas = [fila[columna] for columna, _ in COLUMNAS_CORTE if fila.get(columna) is not None]
 
     if promedio is not None:
         regla = regla_para(reglas.get("calificacion", []), promedio)

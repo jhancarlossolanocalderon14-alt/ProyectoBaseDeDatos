@@ -1,8 +1,8 @@
 """Metadatos y opciones de campos para los formularios CRUD."""
 
 import re
-from ..config import BASE_DATOS
-from ..constants import TABLAS, ETIQUETAS_ROL
+
+from ..constants import ETIQUETAS_ROL, TABLAS
 
 
 # Cómo se muestra una fila referenciada en las listas desplegables, cuando «nombre» no basta
@@ -10,13 +10,15 @@ from ..constants import TABLAS, ETIQUETAS_ROL
 ETIQUETAS_FK = {"docente": "CONCAT(nombre, ' · ', correo)"}
 
 
-def obtener_campos(tabla, conexion):
-    cursor = conexion.cursor(dictionary=True)
+def obtener_campos(cursor, tabla):
+    """(campos, pk) de la tabla para armar el formulario y el listado del administrador.
+
+    `cursor` debe ser un cursor con dictionary=True; `tabla` debe estar en constants.TABLAS."""
     cursor.execute(f"SHOW COLUMNS FROM `{tabla}`")
     campos = cursor.fetchall()
     cursor.execute("""SELECT COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
-        FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s
-        AND REFERENCED_TABLE_NAME IS NOT NULL""", (BASE_DATOS["database"], tabla))
+        FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s
+        AND REFERENCED_TABLE_NAME IS NOT NULL""", (tabla,))
     for fk in cursor.fetchall():
         ref_tabla = fk["REFERENCED_TABLE_NAME"]
         ref_col = fk["REFERENCED_COLUMN_NAME"]
@@ -34,7 +36,6 @@ def obtener_campos(tabla, conexion):
             if campo["Field"] == fk["COLUMN_NAME"]:
                 campo["options"] = [(o["valor"], o["etiqueta"]) for o in opciones]
                 campo["es_fk"] = True
-    cursor.close()
 
     resultado = []
     pk = None
@@ -64,5 +65,3 @@ def obtener_campos(tabla, conexion):
         resultado.append({"name": "clave", "auto": False, "required": False, "input_type": "password", "options": None,
                           "etiquetas": None})
     return resultado, pk
-
-

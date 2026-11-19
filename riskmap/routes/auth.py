@@ -2,7 +2,7 @@ import mysql.connector
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 from ..auth import CAMPOS_SESION
-from ..database import conectar, asegurar_tabla_usuarios
+from ..database import asegurar_tabla_usuarios, consulta
 
 bp = Blueprint("auth", __name__)
 
@@ -27,14 +27,10 @@ def login():
     if request.method == "POST":
         correo = request.form.get("correo", "").strip().lower()
         clave = request.form.get("clave", "")
-        conexion = conectar()
-        try:
-            cursor = conexion.cursor(dictionary=True)
-            cursor.execute("SELECT id_usuario,nombre,correo,password_hash,rol,id_programa FROM usuario WHERE correo=%s", (correo,))
+        with consulta() as cursor:
+            cursor.execute("SELECT " + ",".join(CAMPOS_SESION) + ",password_hash FROM usuario WHERE correo=%s",
+                           (correo,))
             cuenta = cursor.fetchone()
-            cursor.close()
-        finally:
-            conexion.close()
         if cuenta and check_password_hash(cuenta["password_hash"], clave):
             session.clear()
             session["usuario"] = {k: cuenta[k] for k in CAMPOS_SESION}

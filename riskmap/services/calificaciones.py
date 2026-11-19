@@ -5,7 +5,8 @@ from decimal import Decimal, InvalidOperation
 import pandas as pd
 
 from ..constants import NOTA_MAXIMA, NOTA_MINIMA
-from ..database import conectar
+from ..database import consulta, transaccion
+from .grupos import bloquear_grupo, obtener_grupo_docente
 from .matriculas import buscar_matricula
 
 # Columna del reporte → número de corte en la tabla calificacion.
@@ -120,67 +121,19 @@ def guardar_calificaciones(cursor, id_grupo, registros, resumen):
 
 
 def importar_calificaciones(archivo, id_usuario, id_grupo):
+    """Guarda las notas del Excel en un grupo del docente, todo o nada. Devuelve el resumen."""
     registros, omitidos, ignoradas = leer_calificaciones(archivo)
-    conexion = conectar()
-    cursor = None
     resumen = {"creados": 0, "actualizados": 0, "notas": 0, "omitidos": omitidos, "ignoradas": ignoradas}
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        obtener_grupo_docente(cursor, id_usuario, id_grupo, bloquear=True)
+    with transaccion() as cursor:
+        bloquear_grupo(cursor, id_grupo)
+        obtener_grupo_docente(cursor, id_usuario, id_grupo)  # tras el bloqueo: asignación vigente
         guardar_calificaciones(cursor, id_grupo, registros, resumen)
-        conexion.commit()
-        return resumen
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
-
-
-# La cuenta se liga al docente con docente.id_usuario (no por correo, que puede cambiar).
-GRUPOS_DOCENTE = """
-    FROM grupo g
-    JOIN docente d ON d.id_docente = g.id_docente
-    JOIN usuario u ON u.id_usuario = d.id_usuario
-    JOIN asignatura a ON a.id_asignatura = g.id_asignatura
-    JOIN periodo p ON p.id_periodo = g.id_periodo
-    WHERE u.id_usuario = %s AND u.rol = 'docente'
-"""
-
-
-def listar_grupos_docente(id_usuario):
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        cursor.execute("SELECT g.id_grupo, g.cod_grupo, g.nombre, "
-                       "a.nombre AS asignatura, p.nombre AS periodo "
-                       + GRUPOS_DOCENTE + " ORDER BY p.nombre DESC, g.cod_grupo", (id_usuario,))
-        return cursor.fetchall()
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
-
-
-def obtener_grupo_docente(cursor, id_usuario, id_grupo, bloquear=False):
-    cursor.execute("SELECT g.id_grupo, g.cod_grupo, g.nombre, "
-                   "a.nombre AS asignatura, p.nombre AS periodo "
-                   + GRUPOS_DOCENTE + " AND g.id_grupo = %s"
-                   + (" FOR UPDATE" if bloquear else ""), (id_usuario, id_grupo))
-    grupo = cursor.fetchone()
-    if grupo is None:
-        raise PermissionError("El grupo no está asignado a tu cuenta docente.")
-    return grupo
+    return resumen
 
 
 def consultar_calificaciones(id_usuario, id_grupo):
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
+    """(grupo, estudiantes con sus notas por corte) de un grupo del docente."""
+    with consulta() as cursor:
         grupo = obtener_grupo_docente(cursor, id_usuario, id_grupo)
         # Una fila por estudiante matriculado, con las notas por corte pasadas a columnas.
         cursor.execute("""SELECT e.cod_estudiante, e.nombre,
@@ -194,7 +147,3 @@ def consultar_calificaciones(id_usuario, id_grupo):
                           GROUP BY m.id_matricula, e.cod_estudiante, e.nombre
                           ORDER BY e.nombre, e.cod_estudiante""", (id_grupo,))
         return grupo, cursor.fetchall()
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()

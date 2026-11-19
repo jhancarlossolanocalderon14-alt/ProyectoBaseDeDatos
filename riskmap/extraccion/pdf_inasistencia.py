@@ -6,13 +6,14 @@ agrupan en semanas: una semana nueva empieza cuando el día no avanza respecto a
 """
 
 import re
-import unicodedata
 from pathlib import Path
 
 import pdfplumber
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+
+from ..texto import limpiar, normalizar
 
 NOMBRE_HOJA = "Datos"  # services/inasistencias.py busca esta hoja al cargar el Excel
 
@@ -28,22 +29,9 @@ ORDEN_DIA = {"Lu": 0, "Ma": 1, "Mi": 2, "Ju": 3, "Vi": 4, "Sa": 5}
 
 
 # ---------- Utilidades ----------
-def limpiar(valor):
-    if valor is None:
-        return ""
-    return re.sub(r"\s+", " ", str(valor)).strip()
-
-
-def normalizar(texto):
-    """Minúsculas y sin tildes, para comparar encabezados."""
-    texto = unicodedata.normalize("NFD", str(texto))
-    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
-    return texto.strip().casefold()
-
-
 def identificar_dia(valor):
     """'Lu', 'lunes', 'Miércoles.' → 'Lu' / 'Mi'; cualquier otra cosa → ''."""
-    return DIAS.get(normalizar(limpiar(valor)).rstrip("."), "")
+    return DIAS.get(normalizar(valor).rstrip("."), "")
 
 
 def a_numero(valor):

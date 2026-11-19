@@ -11,7 +11,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from werkzeug.exceptions import HTTPException
 
 from ..auth import requiere_rol
-from ..database import MENSAJE_ESQUEMA_ANTERIOR, conectar, es_esquema_anterior
+from ..database import consulta, mensaje_error_bd
 from ..services import alertas
 
 bp = Blueprint("riesgo", __name__)
@@ -43,10 +43,7 @@ def cargar_contexto():
     es_director = usuario.get("rol") == "director_programa"
     # El docente solo ve los datos de sus grupos; el Director, los de todo su programa.
     id_docente = None if es_director else usuario.get("id_usuario")
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
+    with consulta() as cursor:
         programas = alertas.listar_programas(cursor, id_docente)
         periodos = alertas.listar_periodos(cursor)
         solicitado = _entero("programa")
@@ -64,10 +61,6 @@ def cargar_contexto():
             filas = alertas.consultar_resumen(cursor, periodo["id_periodo"], programa["id_programa"],
                                               id_usuario_docente=id_docente)
             evaluadas = alertas.evaluar(filas, reglas, niveles)
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
     filtros = {}
     if programa:
         filtros["programa"] = programa["id_programa"]
@@ -88,8 +81,8 @@ def vista_riesgo(funcion):
             raise
         except Exception as error:
             current_app.logger.exception("No se pudo consultar el mapa de riesgo")
-            flash(MENSAJE_ESQUEMA_ANTERIOR if es_esquema_anterior(error) else
-                  "No se pudo consultar el mapa de riesgo. Verifica la conexión a la base de datos.", "error")
+            flash(mensaje_error_bd(error, "No se pudo consultar el mapa de riesgo. "
+                                          "Verifica la conexión a la base de datos."), "error")
             return render_template("riesgo/sin_conexion.html", titulo="Mapa de riesgo"), 503
         return funcion(contexto, *args, **kwargs)
     return envoltura

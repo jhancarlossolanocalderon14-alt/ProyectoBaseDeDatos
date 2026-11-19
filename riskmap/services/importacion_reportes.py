@@ -12,18 +12,19 @@ import json
 import re
 import secrets
 import time
-import unicodedata
 from io import BytesIO
 from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
-from ..database import conectar
+from ..database import transaccion
 from ..extraccion.reportes import CALIFICACIONES, INASISTENCIA, leer_reporte
+from ..texto import palabras_ordenadas
 from .calificaciones import CORTES, guardar_calificaciones, interpretar_calificaciones
-from .matriculas import validar_estudiantes, vincular_estudiantes
+from .grupos import bloquear_grupo, obtener_grupo
 from .inasistencias import guardar_inasistencias, registros_desde_pdf
+from .matriculas import validar_estudiantes, vincular_estudiantes
 
 MAX_REPORTES = 2
 VIGENCIA_SEGUNDOS = 60 * 60
@@ -179,14 +180,6 @@ def generar_excel(extraido):
 
 
 # ---------- 3. Integración por código de estudiante ----------
-def _palabras(nombre):
-    """Nombre sin tildes ni mayúsculas, como conjunto ordenado de palabras: así
-    'PÉREZ ANA' y 'Ana Perez' cuentan como el mismo nombre."""
-    texto = unicodedata.normalize("NFD", str(nombre or ""))
-    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn").casefold()
-    return sorted(texto.split())
-
-
 def integrar(extraido):
     """Une los reportes en un diccionario {codigo: estudiante} (homologación por código).
 
@@ -222,7 +215,7 @@ def integrar(extraido):
                     avisos.append(f"{codigo}: aparece en el reporte de inasistencia pero no en el de notas.")
             elif registro["en_inasistencia"]:
                 raise ValueError(f"El código {codigo} está repetido en el reporte de inasistencia.")
-            elif _palabras(registro["nombre"]) != _palabras(nombre):
+            elif palabras_ordenadas(registro["nombre"]) != palabras_ordenadas(nombre):
                 avisos.append(f"{codigo}: el nombre no coincide entre los reportes («{registro['nombre']}» "
                               f"en notas y «{nombre}» en inasistencia); se usa el de notas.")
             registro.update(en_inasistencia=True, total_faltas=estudiante["total"], pct=estudiante["pct"])
@@ -264,20 +257,10 @@ def procesar(extraido, id_grupo, id_programa, guardar=False):
                                "vinculados": 0, "ya_en_grupo": 0},
                "calificaciones": {"creados": 0, "actualizados": 0, "notas": 0},
                "inasistencia": {"estudiantes": 0, "semanas": 0, "omitidos": 0, "avisos": avisos}}
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        # Serializa las cargas al mismo grupo.
-        cursor.execute("SELECT id_grupo FROM grupo WHERE id_grupo = %s FOR UPDATE", (id_grupo,))
-        if cursor.fetchone() is None:
-            raise ValueError("El grupo seleccionado no existe.")
-        cursor.execute("""SELECT g.cod_grupo, g.nombre, a.nombre AS asignatura, a.semestre, p.nombre AS periodo
-                          FROM grupo g
-                          JOIN asignatura a ON a.id_asignatura = g.id_asignatura
-                          JOIN periodo p ON p.id_periodo = g.id_periodo
-                          WHERE g.id_grupo = %s""", (id_grupo,))
-        grupo = cursor.fetchone()
+    # Con guardar=False la transacción se deshace al final aunque todo salga bien (vista previa).
+    with transaccion(confirmar=guardar) as cursor:
+        bloquear_grupo(cursor, id_grupo)
+        grupo = obtener_grupo(cursor, id_grupo)
         cursor.execute("SELECT nombre FROM programa WHERE id_programa = %s", (id_programa,))
         programa = cursor.fetchone()
         if programa is None:
@@ -291,24 +274,13 @@ def procesar(extraido, id_grupo, id_programa, guardar=False):
         guardar_calificaciones(cursor, id_grupo, registros_notas, resumen["calificaciones"])
         if inasistencia:
             guardar_inasistencias(cursor, id_grupo, registros_faltas, resumen["inasistencia"])
-        if guardar:
-            conexion.commit()
-        else:
-            conexion.rollback()
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
 
     semanas_guardadas = resumen["inasistencia"].pop("guardados", {})
     del resumen["inasistencia"]["avisos"]  # ya están en `avisos`
     notas_por_codigo = {codigo: notas_guardadas for _, codigo, notas_guardadas in registros_notas}
     porcentajes = {codigo: porcentaje for _, codigo, _, _, porcentaje in registros_faltas}
     filas = []
-    for registro in sorted(por_codigo.values(), key=lambda r: (_palabras(r["nombre"]), r["codigo"])):
+    for registro in sorted(por_codigo.values(), key=lambda r: (palabras_ordenadas(r["nombre"]), r["codigo"])):
         codigo = registro["codigo"]
         guardadas = notas_por_codigo.get(codigo, {})
         filas.append({**registro,

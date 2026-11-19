@@ -60,7 +60,7 @@ class MapaRiesgoTests(Base):
             parche = patch(f"riskmap.routes.riesgo.alertas.{nombre}", side_effect=valor)
             parche.start()
             self.addCleanup(parche.stop)
-        parche = patch("riskmap.routes.riesgo.conectar")
+        parche = patch("riskmap.database.conectar")
         parche.start()
         self.addCleanup(parche.stop)
 
@@ -161,7 +161,7 @@ class MapaRiesgoTests(Base):
         with patch("riskmap.routes.riesgo.alertas.listar_programas", return_value=[]):
             self.assertIn("Todavía no hay grupos tuyos registrados", self.html("/riesgo"))
             self.html("/riesgo/priorizacion")
-        with patch("riskmap.routes.riesgo.conectar", side_effect=RuntimeError("sin conexión")):
+        with patch("riskmap.database.conectar", side_effect=RuntimeError("sin conexión")):
             html = self.html("/riesgo", 503)
         self.assertIn("No se pudo consultar el mapa de riesgo", html)
         self.assertNotIn("sin conexión", html)
@@ -211,7 +211,7 @@ class GruposDocenteTests(Base):
         riesgo.side_effect = PermissionError("no asignado")
         self.assertEqual(self.client.get("/docente/grupos/5").status_code, 403)
 
-    @patch("riskmap.routes.docente.conectar")
+    @patch("riskmap.database.conectar")
     @patch("riskmap.routes.docente.obtener_grupo_docente", side_effect=PermissionError("no asignado"))
     def test_assignment_is_checked_before_reading_the_group(self, obtener, conectar):
         self.login("docente")

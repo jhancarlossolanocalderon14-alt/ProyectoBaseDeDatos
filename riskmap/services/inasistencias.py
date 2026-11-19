@@ -8,26 +8,18 @@ de carga ni hay que indicar el corte.
 """
 
 import re
-import unicodedata
 
 import openpyxl
 
-from ..database import conectar
+from ..database import transaccion
+from ..texto import limpiar, normalizar
+from .grupos import bloquear_grupo
 from .matriculas import buscar_matricula
-
-
-def _texto(valor):
-    return "" if valor is None else re.sub(r"\s+", " ", str(valor)).strip()
-
-
-def _normalizar(valor):
-    texto = unicodedata.normalize("NFD", _texto(valor))
-    return "".join(c for c in texto if unicodedata.category(c) != "Mn").casefold()
 
 
 def _entero(valor, descripcion):
     """'' -> None; 3 / '3' / 3.0 -> 3; cualquier otra cosa -> ValueError."""
-    texto = _texto(valor).replace(",", ".")
+    texto = limpiar(valor).replace(",", ".")
     if texto == "":
         return None
     try:
@@ -45,7 +37,7 @@ def _porcentaje(valor, descripcion):
     El PDF y el Excel generado lo traen como fracción (0.06 = 6 %); un texto como
     '6 %' o '6,5%' también se acepta.
     """
-    texto = _texto(valor)
+    texto = limpiar(valor)
     if texto == "":
         return None
     try:
@@ -88,11 +80,11 @@ def leer_inasistencias(archivo):
 
     # Fila de encabezados: la que tiene CODIGO y NOMBRE (en el Excel generado es la 2).
     i_enc = next((i for i, fila in enumerate(filas[:10])
-                  if {"codigo", "nombre"} <= {_normalizar(v) for v in fila}), None)
+                  if {"codigo", "nombre"} <= {normalizar(v) for v in fila}), None)
     if i_enc is None:
         raise ValueError("No encontré los encabezados CODIGO y NOMBRE. "
                          "Usa el Excel generado por scripts/pdf_inasistencia.py.")
-    encabezados = [_normalizar(v) for v in filas[i_enc]]
+    encabezados = [normalizar(v) for v in filas[i_enc]]
     i_cod = encabezados.index("codigo")
     i_total = encabezados.index("total") if "total" in encabezados else None
     i_pct = next((i for i, v in enumerate(encabezados) if v in ("%", "porcentaje")), None)
@@ -113,7 +105,7 @@ def leer_inasistencias(archivo):
     registros, avisos, vistos = [], [], set()
     for numero, fila in enumerate(filas[i_enc + 1:], start=i_enc + 2):
         fila = fila + [None] * (len(encabezados) - len(fila))
-        codigo = _texto(fila[i_cod])
+        codigo = limpiar(fila[i_cod])
         codigo = codigo[:-2] if codigo.endswith(".0") else codigo
         if not re.fullmatch(r"\d{5,}", codigo):
             continue  # fila de días, de horario o vacía
@@ -137,7 +129,7 @@ def registros_desde_pdf(estudiantes, semanas):
         valores = estudiante["valores"]
         clases = [(n, [valores[p] for p in posiciones if p < len(valores)])
                   for n, posiciones in enumerate(semanas, start=1)]
-        registros.append(_registro(numero, _texto(estudiante["codigo"]), clases, estudiante["total"],
+        registros.append(_registro(numero, limpiar(estudiante["codigo"]), clases, estudiante["total"],
                                    estudiante.get("pct"), f"el estudiante {numero} del PDF",
                                    vistos, avisos, "PDF"))
     if not registros:
@@ -185,39 +177,7 @@ def importar_inasistencias(archivo, id_grupo):
     """
     registros, avisos = leer_inasistencias(archivo)
     resumen = {"estudiantes": 0, "semanas": 0, "omitidos": 0, "avisos": avisos}
-
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        # Serializa las cargas al mismo grupo.
-        cursor.execute("SELECT id_grupo FROM grupo WHERE id_grupo = %s FOR UPDATE", (id_grupo,))
-        if cursor.fetchone() is None:
-            raise ValueError("El grupo seleccionado no existe.")
+    with transaccion() as cursor:
+        bloquear_grupo(cursor, id_grupo)
         guardar_inasistencias(cursor, id_grupo, registros, resumen)
-        conexion.commit()
-        return resumen
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
-
-
-def listar_grupos():
-    """Grupos con su asignatura y periodo, para elegir dónde cargar."""
-    conexion = conectar()
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        cursor.execute("""SELECT g.id_grupo, g.cod_grupo, g.nombre, a.nombre AS asignatura, p.nombre AS periodo
-                          FROM grupo g
-                          JOIN asignatura a ON a.id_asignatura = g.id_asignatura
-                          JOIN periodo p ON p.id_periodo = g.id_periodo
-                          ORDER BY p.nombre DESC, g.cod_grupo""")
-        grupos = cursor.fetchall()
-        cursor.close()
-        return grupos
-    finally:
-        conexion.close()
+    return resumen

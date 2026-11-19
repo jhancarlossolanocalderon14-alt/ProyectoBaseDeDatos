@@ -12,6 +12,8 @@ from riskmap.services.docentes import eliminar_docente, sincronizar_docente, sin
 def cursor_con(cuenta, docente):
     """Cursor falso: primero devuelve la cuenta (nombre, correo, rol) y luego su docente (o None)."""
     cursor = MagicMock()
+    cuenta = dict(zip(("nombre", "correo", "rol"), cuenta))
+    docente = {"id_docente": docente[0]} if docente else None
     cursor.fetchone.side_effect = [cuenta, docente]
     return cursor
 
@@ -64,8 +66,8 @@ class SincronizarDocenteTests(unittest.TestCase):
 
     def test_sync_all_creates_only_the_missing_records(self):
         cursor = MagicMock()
-        cursor.fetchall.return_value = [(11,)]
-        cursor.fetchone.side_effect = [("Ana", "ana@usb.test", "docente"), None]
+        cursor.fetchall.return_value = [{"id_usuario": 11}]
+        cursor.fetchone.side_effect = [{"nombre": "Ana", "correo": "ana@usb.test", "rol": "docente"}, None]
         self.assertEqual(sincronizar_todos(cursor), 1)
         self.assertTrue(cursor.execute.call_args.args[0].startswith("INSERT INTO docente"))
 
@@ -84,13 +86,13 @@ class AdminDocentesTests(unittest.TestCase):
 
     @patch("riskmap.routes.admin.sincronizar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_creating_and_editing_an_account_syncs_the_teacher(self, conectar, campos, sincronizar):
         campos.return_value = ([{"name": "nombre", "auto": False, "required": True,
                                  "input_type": None, "options": None}], "id_usuario")
         cursor = conectar.return_value.cursor.return_value
         cursor.lastrowid = 11
-        cursor.fetchone.return_value = ("administrador",)  # rol que tenía antes de editar
+        cursor.fetchone.return_value = {"rol": "administrador"}  # rol que tenía antes de editar
         self.client.post("/admin/usuario/guardar", data={"accion": "crear", "nombre": "Ana", "clave": "x"})
         sincronizar.assert_called_once_with(cursor, 11)
         sincronizar.reset_mock()
@@ -99,7 +101,7 @@ class AdminDocentesTests(unittest.TestCase):
 
     @patch("riskmap.routes.admin.sincronizar_docente", side_effect=ValueError("Ana tiene grupos asignados."))
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_a_failed_sync_undoes_the_account_change(self, conectar, campos, sincronizar):
         campos.return_value = ([{"name": "nombre", "auto": False, "required": True,
                                  "input_type": None, "options": None}], "id_usuario")
@@ -112,11 +114,11 @@ class AdminDocentesTests(unittest.TestCase):
 
     @patch("riskmap.routes.admin.eliminar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_deleting_an_account_removes_its_teacher_record_first(self, conectar, campos, eliminar):
         campos.return_value = ([], "id_usuario")
         cursor = conectar.return_value.cursor.return_value
-        cursor.fetchone.return_value = (4, "Ana")
+        cursor.fetchone.return_value = {"id_docente": 4, "nombre": "Ana"}
         self.client.post("/admin/usuario/guardar", data={"accion": "eliminar", "pk_value": "11"})
         eliminar.assert_called_once_with(cursor, 4, "Ana")
         conectar.return_value.commit.assert_called_once()

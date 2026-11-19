@@ -9,7 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from riskmap.services.inasistencias import importar_inasistencias, leer_inasistencias, listar_grupos  # noqa: E402
+from riskmap.database import consulta  # noqa: E402
+from riskmap.services.grupos import listar_grupos  # noqa: E402
+from riskmap.services.inasistencias import importar_inasistencias, leer_inasistencias  # noqa: E402
 
 
 def fallar(mensaje):
@@ -18,7 +20,8 @@ def fallar(mensaje):
 
 
 def elegir_grupo():
-    grupos = listar_grupos()
+    with consulta() as cursor:
+        grupos = listar_grupos(cursor)
     if not grupos:
         fallar("No hay grupos registrados en la base.")
     print("\nGrupos:")

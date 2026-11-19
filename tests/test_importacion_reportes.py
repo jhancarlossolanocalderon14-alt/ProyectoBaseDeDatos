@@ -189,7 +189,7 @@ class ProcesarTests(unittest.TestCase):
             INSERT INTO estudiante VALUES (10, '20260000001', 2, 'Ana Pérez', 'ana@test.co');
         """)
         self.addCleanup(self.db.close)
-        parche = patch("riskmap.services.importacion_reportes.conectar", return_value=Conexion(self.db))
+        parche = patch("riskmap.database.conectar", return_value=Conexion(self.db))
         parche.start()
         self.addCleanup(parche.stop)
 
@@ -339,7 +339,7 @@ class RutasImportacionTests(unittest.TestCase):
         self.app.instance_path = carpeta.name
         self.client = self.app.test_client()
         # El docente solo importa en sus grupos: por omisión, el grupo del formulario es suyo.
-        for objetivo in ("riskmap.routes.importacion.conectar", "riskmap.routes.importacion.obtener_grupo_docente"):
+        for objetivo in ("riskmap.database.conectar", "riskmap.routes.importacion.obtener_grupo_docente"):
             parche = patch(objetivo)
             parche.start()
             self.addCleanup(parche.stop)
@@ -373,9 +373,10 @@ class RutasImportacionTests(unittest.TestCase):
                 with self.subTest(rol=rol, ruta=ruta):
                     self.assertEqual(getattr(self.client, metodo)(ruta).status_code, estado)
 
-    @patch("riskmap.routes.importacion.conectar")
+    @patch("riskmap.database.conectar")
     def test_form_shows_context_and_drop_zone(self, conectar):
         self.login()
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
         conectar.return_value.cursor.return_value.fetchall.side_effect = [
             [{"id_grupo": 1, "cod_grupo": "G01", "nombre": "Grupo A", "asignatura": "Estructura de Datos",
               "semestre": 3, "id_programa": 2, "periodo": "2026-2"}],
@@ -390,9 +391,10 @@ class RutasImportacionTests(unittest.TestCase):
         self.assertEqual(self.client.get("/static/js/importar.js").status_code, 200)
         self.assertNotIn("Todavía no puedes importar", html)
 
-    @patch("riskmap.routes.importacion.conectar")
+    @patch("riskmap.database.conectar")
     def test_empty_database_tells_the_teacher_what_to_ask_for(self, conectar):
         self.login()
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
         conectar.return_value.cursor.return_value.fetchall.side_effect = [[], []]
         html = self.client.get("/importar-reportes").get_data(as_text=True)
         for texto in ("no hay grupos ni programas registrados", "No hay grupos registrados",
@@ -521,9 +523,10 @@ class RutasImportacionTests(unittest.TestCase):
         self.assertIn("El grupo seleccionado no existe.", self.flashes()[-1])
         self.assertIsNone(self.pendiente())
 
-    @patch("riskmap.routes.importacion.conectar")
+    @patch("riskmap.database.conectar")
     def test_teacher_sees_only_own_groups(self, conectar):
         self.login("docente")
+        conectar.return_value.cursor.return_value.fetchone.return_value = {"n": 2}  # migraciones aplicadas
         cursor = conectar.return_value.cursor.return_value
         cursor.fetchall.side_effect = [
             [{"id_grupo": 1, "cod_grupo": "G01", "nombre": "Grupo A", "asignatura": "Estructura de Datos",
@@ -540,7 +543,7 @@ class RutasImportacionTests(unittest.TestCase):
     @patch("riskmap.routes.importacion.reportes.procesar")
     @patch("riskmap.routes.importacion.reportes.extraer_reportes")
     @patch("riskmap.routes.importacion.obtener_grupo_docente")
-    @patch("riskmap.routes.importacion.conectar")
+    @patch("riskmap.database.conectar")
     def test_teacher_cannot_import_into_other_groups(self, conectar, obtener, extraer, procesar):
         self.login("docente")
         extraer.return_value = {"calificaciones": NOTAS, "inasistencia": None}

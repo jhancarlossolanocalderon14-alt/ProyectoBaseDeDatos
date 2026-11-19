@@ -4,11 +4,10 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from werkzeug.exceptions import HTTPException
 
 from ..auth import requiere_docente
-from ..database import MENSAJE_ESQUEMA_ANTERIOR, es_esquema_anterior
-from ..database import conectar
+from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, es_esquema_anterior, mensaje_error_bd
 from ..services import alertas
-from ..services.calificaciones import (consultar_calificaciones, importar_calificaciones, listar_grupos_docente,
-                                       obtener_grupo_docente)
+from ..services.calificaciones import consultar_calificaciones, importar_calificaciones
+from ..services.grupos import listar_grupos_docente, obtener_grupo_docente
 
 bp = Blueprint("docente", __name__)
 
@@ -17,18 +16,11 @@ def _riesgo_docente(id_grupo=None):
     """(grupo, matrículas evaluadas) de los grupos del docente; con id_grupo, solo de ese grupo.
     Lanza PermissionError si el grupo no está asignado a la cuenta."""
     id_usuario = session["usuario"]["id_usuario"]
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
+    with consulta() as cursor:
         grupo = obtener_grupo_docente(cursor, id_usuario, id_grupo) if id_grupo is not None else None
         reglas, niveles = alertas.cargar_reglas(cursor)
         filas = alertas.consultar_resumen(cursor, id_usuario_docente=id_usuario, id_grupo=id_grupo)
-        return grupo, alertas.evaluar(filas, reglas, niveles)
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
+    return grupo, alertas.evaluar(filas, reglas, niveles)
 
 
 @bp.get("/docente/grupos")
@@ -40,8 +32,8 @@ def grupos():
         _, evaluadas = _riesgo_docente()
     except Exception as error:
         current_app.logger.exception("No se pudieron consultar los grupos del docente")
-        flash(MENSAJE_ESQUEMA_ANTERIOR if es_esquema_anterior(error) else
-              "No se pudieron consultar tus grupos. Verifica la conexión a la base de datos.", "error")
+        flash(mensaje_error_bd(error, "No se pudieron consultar tus grupos. "
+                                      "Verifica la conexión a la base de datos."), "error")
         return render_template("docente/grupos.html", titulo="Mis grupos", grupos=[]), 503
     conteos = {c["id_grupo"]: c for c in alertas.indicadores_por_grupo(evaluadas)}
     vacio = alertas.contar_niveles([])
@@ -60,8 +52,8 @@ def grupo(id_grupo):
         abort(403)
     except Exception as error:
         current_app.logger.exception("No se pudo consultar el grupo del docente")
-        flash(MENSAJE_ESQUEMA_ANTERIOR if es_esquema_anterior(error) else
-              "No se pudo consultar el grupo. Verifica la conexión a la base de datos.", "error")
+        flash(mensaje_error_bd(error, "No se pudo consultar el grupo. "
+                                      "Verifica la conexión a la base de datos."), "error")
         return redirect(url_for("docente.grupos"))
     return render_template("docente/grupo.html", titulo=f"Grupo {datos['cod_grupo']}", grupo=datos,
                            distribucion=alertas.contar_niveles(evaluadas),
@@ -87,8 +79,8 @@ def calificaciones():
         raise
     except Exception as error:
         current_app.logger.exception("No se pudieron consultar las calificaciones")
-        flash(MENSAJE_ESQUEMA_ANTERIOR if es_esquema_anterior(error) else
-              "No se pudieron consultar las calificaciones. Verifica la conexión a la base de datos.", "error")
+        flash(mensaje_error_bd(error, "No se pudieron consultar las calificaciones. "
+                                      "Verifica la conexión a la base de datos."), "error")
         return render_template("docente/calificaciones.html", titulo="Calificaciones", grupos=[],
                                grupo=None, estudiantes=[]), 503
     return render_template("docente/calificaciones.html", titulo="Calificaciones", grupos=grupos,

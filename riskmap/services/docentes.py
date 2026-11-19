@@ -7,7 +7,8 @@ nombre que le puso a la cuenta; no hay que crear ni ligar un segundo registro a 
 
 import mysql.connector
 
-GRUPOS_ASIGNADOS = 1451  # error de MySQL: otra tabla (grupo) todavía referencia la fila
+from ..database import REGISTRO_EN_USO
+
 LARGO_CORREO_DOCENTE = 100  # la columna docente.correo es más corta que usuario.correo
 
 
@@ -19,22 +20,22 @@ def sincronizar_docente(cursor, id_usuario, rol_anterior=None):
     de ser docente. Lanza ValueError si todavía tiene grupos asignados.
     """
     cursor.execute("SELECT nombre, correo, rol FROM usuario WHERE id_usuario = %s", (id_usuario,))
-    cuenta = cursor.fetchone()
+    cuenta = cursor.fetchone() or {"nombre": None, "correo": None, "rol": None}
     cursor.execute("SELECT id_docente FROM docente WHERE id_usuario = %s", (id_usuario,))
     docente = cursor.fetchone()
-    nombre, correo, rol = cuenta if cuenta else (None, None, None)
+    nombre, correo, rol = cuenta["nombre"], cuenta["correo"], cuenta["rol"]
 
     if rol == "docente":
         if len(correo) > LARGO_CORREO_DOCENTE:
             raise ValueError(f"El correo de un docente admite hasta {LARGO_CORREO_DOCENTE} caracteres.")
         if docente:
             cursor.execute("UPDATE docente SET nombre = %s, correo = %s WHERE id_docente = %s",
-                           (nombre, correo, docente[0]))
+                           (nombre, correo, docente["id_docente"]))
         else:
             cursor.execute("INSERT INTO docente (cod_docente, nombre, correo, id_usuario) VALUES (%s, %s, %s, %s)",
                            (f"DOC-{id_usuario:04d}", nombre, correo, id_usuario))
     elif docente and rol_anterior == "docente":
-        eliminar_docente(cursor, docente[0], nombre)
+        eliminar_docente(cursor, docente["id_docente"], nombre)
 
 
 def eliminar_docente(cursor, id_docente, nombre=None):
@@ -42,7 +43,7 @@ def eliminar_docente(cursor, id_docente, nombre=None):
     try:
         cursor.execute("DELETE FROM docente WHERE id_docente = %s", (id_docente,))
     except mysql.connector.IntegrityError as error:
-        if error.errno != GRUPOS_ASIGNADOS:
+        if error.errno not in REGISTRO_EN_USO:  # solo se explica el caso «tiene grupos»
             raise
         quien = f"{nombre} " if nombre else "El docente "
         raise ValueError(f"{quien}tiene grupos asignados. Reasígnalos a otro docente o elimínalos primero "
@@ -55,7 +56,7 @@ def sincronizar_todos(cursor):
     cursor.execute("""SELECT u.id_usuario FROM usuario u
                       LEFT JOIN docente d ON d.id_usuario = u.id_usuario
                       WHERE u.rol = 'docente' AND d.id_docente IS NULL""")
-    pendientes = [fila[0] for fila in cursor.fetchall()]
+    pendientes = [fila["id_usuario"] for fila in cursor.fetchall()]
     for id_usuario in pendientes:
         sincronizar_docente(cursor, id_usuario)
     return len(pendientes)

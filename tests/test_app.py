@@ -50,7 +50,7 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn("Sin conexión", html)
 
     @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
-    @patch("riskmap.routes.auth.conectar")
+    @patch("riskmap.database.conectar")
     def test_login_with_hashed_password_and_logout(self, connect, ensure):
         account = {
             "id_usuario": 1, "nombre": "Admin", "correo": "admin@usb.test",
@@ -86,7 +86,7 @@ class PortalTests(unittest.TestCase):
             self.assertNotIn("usuario", session)
 
     @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
-    @patch("riskmap.routes.auth.conectar")
+    @patch("riskmap.database.conectar")
     def test_login_returns_to_internal_page_only(self, connect, ensure):
         connect.return_value.cursor.return_value.fetchone.return_value = {
             "id_usuario": 1, "nombre": "Admin", "correo": "admin@usb.test",
@@ -133,7 +133,7 @@ class PortalTests(unittest.TestCase):
                 for ruta, roles in accesos.items():
                     (self.assertIn if role in roles else self.assertNotIn)(f'href="{ruta}"', html, ruta)
 
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_admin_cannot_delete_or_demote_own_account(self, connect):
         self.login_as("administrador")  # id_usuario = 1
         intentos = [
@@ -153,7 +153,7 @@ class PortalTests(unittest.TestCase):
     @patch("riskmap.routes.admin.eliminar_docente")
     @patch("riskmap.routes.admin.sincronizar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_admin_can_edit_own_name_and_manage_other_accounts(self, connect, fields, sincronizar, eliminar):
         self.login_as("administrador")  # id_usuario = 1
         fields.return_value = ([{"name": "nombre", "auto": False, "required": True,
@@ -167,7 +167,7 @@ class PortalTests(unittest.TestCase):
                 connect.return_value.commit.assert_called_once()
 
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_crud_form_and_parameterized_writes(self, connect, fields):
         self.login_as("administrador")
         connection = connect.return_value
@@ -195,7 +195,7 @@ class PortalTests(unittest.TestCase):
 
     @patch("riskmap.routes.admin.sincronizar_docente")
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_user_password_is_hashed(self, connect, fields, sincronizar):
         self.login_as("administrador")
         fields.return_value = ([
@@ -209,7 +209,7 @@ class PortalTests(unittest.TestCase):
 
     @patch("riskmap.routes.auth.asegurar_tabla_usuarios")
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_csrf_blocks_posts_without_valid_token(self, connect, fields, ensure):
         self.app.config["CSRF_ENABLED"] = True
         fields.return_value = ([], "id_programa")
@@ -228,7 +228,7 @@ class PortalTests(unittest.TestCase):
         connect.assert_called()
 
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_delete_blocked_by_related_data_shows_clear_message(self, connect, fields):
         self.login_as("administrador")
         fields.return_value = ([], "id_docente")
@@ -246,7 +246,7 @@ class PortalTests(unittest.TestCase):
         self.assertNotIn("foreign key", mensaje)
 
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_teacher_table_cannot_be_created_or_edited_by_hand(self, connect, fields):
         # El registro de docente sale de la cuenta (usuario con rol docente); a mano solo se elimina.
         self.login_as("administrador")
@@ -256,7 +256,7 @@ class PortalTests(unittest.TestCase):
                 self.assertIn("se crean desde la tabla usuario", session["_flashes"][-1][1])
         connect.assert_not_called()
 
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_unknown_action_or_missing_key_is_a_bad_request(self, connect):
         # Antes, el abort(400) quedaba atrapado por el except y se mostraba como aviso.
         self.login_as("administrador")
@@ -267,7 +267,7 @@ class PortalTests(unittest.TestCase):
         connect.assert_not_called()
 
     @patch("riskmap.routes.admin.obtener_campos")
-    @patch("riskmap.routes.admin.conectar")
+    @patch("riskmap.database.conectar")
     def test_database_details_are_logged_not_shown(self, connect, fields):
         self.login_as("administrador")
         fields.return_value = ([], "id_programa")

@@ -110,7 +110,7 @@ class GuardadoTests(unittest.TestCase):
             INSERT INTO matricula (id_matricula, id_grupo, id_estudiante) VALUES (1, 1, 10), (2, 1, 11), (3, 2, 12);
         """)
         self.addCleanup(self.db.close)
-        parche = patch("riskmap.services.inasistencias.conectar", return_value=Conexion(self.db))
+        parche = patch("riskmap.database.conectar", return_value=Conexion(self.db))
         parche.start()
         self.addCleanup(parche.stop)
 

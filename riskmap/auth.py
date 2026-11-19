@@ -3,7 +3,7 @@
 from functools import wraps
 from flask import abort, current_app, flash, redirect, request, session, url_for
 
-from .database import conectar
+from .database import consulta
 
 CAMPOS_SESION = ("id_usuario", "nombre", "correo", "rol", "id_programa")
 
@@ -14,15 +14,10 @@ def cuenta_actual(usuario):
     Así un cambio de rol o el borrado de la cuenta se aplica en la siguiente
     petición, sin esperar a que la persona cierre sesión.
     """
-    conexion = conectar()
-    try:
-        cursor = conexion.cursor(dictionary=True)
+    with consulta() as cursor:
         cursor.execute("SELECT " + ",".join(CAMPOS_SESION) + " FROM usuario WHERE id_usuario=%s",
                        (usuario.get("id_usuario"),))
         cuenta = cursor.fetchone()
-        cursor.close()
-    finally:
-        conexion.close()
     return {k: cuenta[k] for k in CAMPOS_SESION} if cuenta else None
 
 

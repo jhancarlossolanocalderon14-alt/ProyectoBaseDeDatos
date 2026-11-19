@@ -8,41 +8,20 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
                    session, url_for)
 
 from ..auth import requiere_rol
-from ..database import MENSAJE_ESQUEMA_ANTERIOR, conectar, falta_migracion, mensaje_error_bd
+from ..database import MENSAJE_ESQUEMA_ANTERIOR, consulta, falta_migracion, mensaje_error_bd
 from ..services import importacion_reportes as reportes
-from ..services.calificaciones import obtener_grupo_docente
+from ..services.grupos import grupos_del_docente, obtener_grupo_docente
 
 bp = Blueprint("importacion", __name__)
 puede_importar = requiere_rol("docente")
-
-GRUPOS = """SELECT g.id_grupo, g.cod_grupo, g.nombre, a.nombre AS asignatura, a.semestre,
-                   a.id_programa, p.nombre AS periodo
-            FROM grupo g
-            JOIN asignatura a ON a.id_asignatura = g.id_asignatura
-            JOIN periodo p ON p.id_periodo = g.id_periodo"""
-
-
-def grupos_disponibles(cursor):
-    """Grupos donde el docente puede importar: los que tiene asignados."""
-    cursor.execute(GRUPOS + """ JOIN docente d ON d.id_docente = g.id_docente
-                                WHERE d.id_usuario = %s ORDER BY p.nombre DESC, g.cod_grupo""",
-                   (session["usuario"].get("id_usuario"),))
-    return cursor.fetchall()
 
 
 def verificar_grupo(id_grupo):
     """PermissionError si el docente intenta importar en un grupo que no tiene asignado.
 
     Los errores de conexión se propagan para que cada vista muestre su propio mensaje."""
-    conexion = conectar()
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
+    with consulta() as cursor:
         obtener_grupo_docente(cursor, session["usuario"].get("id_usuario"), id_grupo)
-    finally:
-        if cursor is not None:
-            cursor.close()
-        conexion.close()
 
 
 @bp.get("/importar-reportes")
@@ -50,25 +29,18 @@ def verificar_grupo(id_grupo):
 def formulario():
     grupos, programas = [], []
     esquema_anterior = False
-    conexion = None
-    cursor = None
     estado = 200
     try:
-        conexion = conectar()
-        cursor = conexion.cursor(dictionary=True)
-        esquema_anterior = falta_migracion(cursor)
-        grupos = grupos_disponibles(cursor)
-        cursor.execute("SELECT id_programa, nombre FROM programa ORDER BY nombre")
-        programas = cursor.fetchall()
+        with consulta() as cursor:
+            esquema_anterior = falta_migracion(cursor)
+            # Solo los grupos asignados al docente: no puede importar en otros.
+            grupos = grupos_del_docente(cursor, session["usuario"].get("id_usuario"))
+            cursor.execute("SELECT id_programa, nombre FROM programa ORDER BY nombre")
+            programas = cursor.fetchall()
     except Exception:
         current_app.logger.exception("No se pudieron consultar los grupos y programas")
         flash("No se pudieron consultar los grupos y programas. Verifica la conexión a la base de datos.", "error")
         estado = 503
-    finally:
-        if cursor is not None:
-            cursor.close()
-        if conexion is not None:
-            conexion.close()
     contexto = dict(session.get("importacion_contexto", {}))
     if request.args.get("id_grupo", "").isdigit():  # llega preseleccionado desde "Mis grupos"
         contexto["id_grupo"] = int(request.args["id_grupo"])
