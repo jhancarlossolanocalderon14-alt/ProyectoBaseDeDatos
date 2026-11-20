@@ -198,5 +198,5 @@ def confirmar():
 @requiere_docente
 def cancelar():
     descartar_importacion()
-    flash("Importación cancelada. No se guardó nada.")
+    flash("Importación cancelada. No se guardó nada.", "info")
     return redirect(url_for("importacion.formulario"))

@@ -1,36 +1,48 @@
 {% extends "base.html" %}
-{% block titulo_documento %}Iniciar sesión | Alertas de Riesgo USB · Universidad Simón Bolívar{% endblock %}
+{% block titulo_documento %}Iniciar sesión | Mapas de Riesgo USB · Universidad Simón Bolívar{% endblock %}
 {% block clase_cuerpo %}acceso-fondo{% endblock %}
 {% block pagina %}
 {# Tras un intento fallido se conserva el correo y el foco pasa a la contraseña. #}
 {% set correo = request.form.get('correo', '') if request.method == 'POST' else '' %}
-{# Portales del pie. Un portal sin URL confirmada se muestra como texto, sin enlace. #}
-{% set portales = [
-  ("Unisimón", "https://www.unisimon.edu.co/cucuta/"),
-  ("Aula Extendida", "https://aulapregrado.unisimon.edu.co/"),
-  ("Portal Estudiantil", "https://cucuta.unisimon.edu.co/estudiante/"),
-] %}
+{# Fondo decorativo (referencia del usuario): la trama isométrica fija (images/fondo-acceso.svg) y, encima,
+   destellos de luz verde que recorren algunas de sus aristas. Las dos capas usan el mismo lienzo de 1600×1000
+   con el mismo recorte (cover / slice), así los destellos caen justo sobre las líneas. #}
+<div class="acceso-trama" aria-hidden="true">
+  <img src="{{ url_for('static', filename='images/fondo-acceso.svg') }}" alt="" width="1600" height="1000">
+  <svg class="acceso-destellos" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      {# Luz de neón: un trazo verde muy claro, un halo cercano intenso y un resplandor amplio y suave. #}
+      <filter id="destello" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="cerca"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="13" result="lejos"/>
+        <feFlood flood-color="#22E36A"/>
+        <feComposite in2="cerca" operator="in" result="halo"/>
+        <feFlood flood-color="#4BEF8C" flood-opacity=".85"/>
+        <feComposite in2="lejos" operator="in" result="resplandor"/>
+        <feMerge>
+          <feMergeNode in="resplandor"/><feMergeNode in="resplandor"/>
+          <feMergeNode in="halo"/><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+    <path d="M450.0 150.0L150.0 300.0L-110.0 170.0" pathLength="100" style="--guion: 26.4; --duracion: 6.6s; --retraso: 0.8s"/>
+    <path d="M240.0 405.0L240.0 155.0L500.0 25.0L730.0 140.0" pathLength="100" style="--guion: 20.7; --duracion: 8.0s; --retraso: 3.1s"/>
+    <path d="M10.0 750.0L250.0 870.0L500.0 745.0L500.0 555.0" pathLength="100" style="--guion: 22.4; --duracion: 7.5s; --retraso: 5.0s"/>
+    <path d="M1020.0 110.0L1260.0 230.0L1540.0 90.0" pathLength="100" style="--guion: 28.4; --duracion: 6.2s; --retraso: 1.6s"/>
+    <path d="M1070.0 580.0L1350.0 720.0L1610.0 590.0" pathLength="100" style="--guion: 27.3; --duracion: 6.4s; --retraso: 3.9s"/>
+    <path d="M1400.0 530.0L1400.0 310.0L1200.0 210.0" pathLength="100" style="--guion: 37.2; --duracion: 5.1s; --retraso: 6.2s"/>
+    <path d="M550.0 35.0L760.0 140.0L950.0 45.0" pathLength="100" style="--guion: 36.9; --duracion: 5.1s; --retraso: 2.3s"/>
+    <path d="M1450.0 675.0L1450.0 475.0L1630.0 385.0" pathLength="100" style="--guion: 41.1; --duracion: 4.7s; --retraso: 0.3s"/>
+    <path d="M340.0 770.0L520.0 860.0L520.0 1010.0" pathLength="100" style="--guion: 47.0; --duracion: 4.3s; --retraso: 4.6s"/>
+  </svg>
+</div>
 <main class="acceso-pagina">
   <section class="acceso" aria-labelledby="acceso-titulo">
-    {# Firma doble, como Aula Extendida: universidad | nombre del proyecto con la franja de los niveles de riesgo.
-       En pantallas anchas se muestra el banner del usuario; en celular, la misma firma en HTML apilada,
-       porque el texto del banner sería ilegible a ese tamaño. Solo uno de los dos es visible a la vez. #}
-    <img class="acceso-banner" src="{{ url_for('static', filename='images/cabecera-acceso.webp') }}" width="960" height="334" alt="Universidad Simón Bolívar, Sede Cúcuta, Norte de Santander. Alertas de Riesgo USB">
+    {# Cabecera: el banner institucional del usuario (2026-11-20), entero y sin recortes. Sus textos van en el
+       texto alternativo para quien no ve la imagen. #}
     <header class="acceso-cabecera">
-      <div class="acceso-institucion">
-        <img class="acceso-logo" src="{{ url_for('static', filename='images/logo-universidad-blanco.png') }}" alt="" width="572" height="349">
-        <p class="acceso-universidad">
-          <span class="acceso-universidad-linea1">Universidad</span>
-          <span class="acceso-universidad-linea2">Simón Bolívar</span>
-          <span class="acceso-universidad-sede"><span>Sede Cúcuta</span> <span>Norte de Santander</span></span>
-        </p>
-      </div>
-      <span class="acceso-separador" aria-hidden="true"></span>
-      <p class="acceso-proyecto">
-        <span class="acceso-proyecto-linea1">Alertas de</span>
-        <span class="acceso-proyecto-linea2">Riesgo USB</span>
-        <span class="acceso-proyecto-franja" aria-hidden="true"><span></span><span></span><span></span></span>
-      </p>
+      <img class="acceso-banner" src="{{ url_for('static', filename='images/cabecera-acceso.webp') }}" width="1024" height="363"
+        alt="Universidad Simón Bolívar, sede Cúcuta, Norte de Santander · Mapas de Riesgo USB">
     </header>
 
     <div class="acceso-cuerpo">
@@ -71,42 +83,6 @@
       <p class="acceso-ayuda">¿Necesitas acceso? Contacta al administrador de tu facultad.</p>
     </div>
 
-    <footer class="acceso-pie">
-      <div class="acceso-pie-columnas">
-        <section aria-labelledby="pie-contacto">
-          <h2 id="pie-contacto">Información de Contacto</h2>
-          <ul class="acceso-contacto">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>
-              <span>PREGRADO:&nbsp;<a href="tel:+573160250396">3160250396</a></span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.3 8.4-6.3"/></svg>
-              <span>Correo:&nbsp;<a href="mailto:admisionescucuta@unisimon.edu.co">admisionescucuta@<wbr>unisimon.edu.co</a></span>
-            </li>
-          </ul>
-          <ul class="acceso-contacto">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>
-              <span>POSGRADO:&nbsp;<a href="tel:+573175112056">317 5112056</a></span>
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.6 8.4 6.3 8.4-6.3"/></svg>
-              <span>Correo:&nbsp;<a href="mailto:admisionesposgradoscucuta@unisimon.edu.co">admisionesposgradoscucuta@<wbr>unisimon.edu.co</a></span>
-            </li>
-          </ul>
-        </section>
-        <nav aria-labelledby="pie-portales">
-          <h2 id="pie-portales">Portales</h2>
-          <ul class="acceso-portales">
-            {% for nombre, url in portales %}
-            <li>{% if url %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ nombre }}</a>{% else %}<span class="acceso-portal-inactivo">{{ nombre }}</span>{% endif %}</li>
-            {% endfor %}
-          </ul>
-        </nav>
-      </div>
-      <p class="acceso-derechos">Todos los derechos reservados © Universidad Simón Bolívar - 2026</p>
-    </footer>
   </section>
 </main>
 {% endblock %}

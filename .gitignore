@@ -20,6 +20,14 @@ datos/
 reporteInasistencia*.pdf
 Detalle Calificaciones*.pdf
 
+# Skills de IA instaladas: se reinstalan con skills-lock.json. Estado local de la skill impeccable.
+.agents/
+.claude/skills/
+.claude/settings.local.json
+.impeccable/live/
+.impeccable/review/
+.impeccable/hook.cache.json
+
 # Editores y sistema
 .idea/
 .vscode/

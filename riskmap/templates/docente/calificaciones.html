@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import aviso %}
 {% import "_ui.html" as ui %}
 {% block banda %}
 {{ ui.migas([(url_for('docente.grupos'), 'Mis grupos'), (None, 'Calificaciones')]) }}
@@ -26,12 +27,11 @@
 
 {% block contenido %}
 {% if not grupos %}
-  <div class="notice">
-    <strong>No tienes grupos asignados.</strong>
+  {% call aviso('info', 'No tienes grupos asignados.') %}
     <p>Pide al administrador de tu facultad que te asigne como docente en tus grupos.
       Cuando lo haga, aquí verás cada grupo con el nivel de riesgo de sus estudiantes.</p>
     <p class="notice-detalle">Dato para el administrador: tabla grupo, campo id_docente (tu nombre y correo de la cuenta).</p>
-  </div>
+  {% endcall %}
 {% endif %}
 {% if grupo %}
 <section class="card">
@@ -70,7 +70,8 @@
           {% endfor %}
         </tr>
         {% else %}
-          <tr><td colspan="5" class="vacio">No hay estudiantes vinculados a este grupo. Solicita al administrador que los agregue.</td></tr>
+          <tr><td colspan="5" class="vacio">{% call ui.estado_vacio('estudiante', 'Este grupo aún no tiene estudiantes') %}
+            <p>Se vinculan al importar los reportes PDF del grupo; también puedes pedir al administrador que los agregue.</p>{% endcall %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

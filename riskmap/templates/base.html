@@ -3,51 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#008334">
-  <title>{% block titulo_documento %}{{ titulo }} | Alertas de Riesgo USB · Universidad Simón Bolívar{% endblock %}</title>
+  <meta name="theme-color" content="#09843B">
+  <title>{% block titulo_documento %}{{ titulo }} | Mapas de Riesgo USB · Universidad Simón Bolívar{% endblock %}</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo-universidad.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/logo-universidad.png') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {# Sistema de diseño v2 (docs/sistema-de-diseno/MASTER.md): tokens, base, componentes y pantallas, en capas. #}
+  {% for hoja in ('tokens', 'base', 'componentes', 'pantallas') %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ hoja ~ '.css') }}">
+  {% endfor %}
+  {# La barra lateral recuerda si la persona la dejó expandida; se aplica antes de pintar para que no salte. #}
+  <script>try { if (localStorage.getItem("lateral-expandida") === "1" && matchMedia("(min-width: 768px)").matches) document.documentElement.classList.add("lateral-expandida"); } catch (e) {}</script>
 </head>
 <body class="{% block clase_cuerpo %}{{ 'authenticated' if usuario else 'guest' }}{% endblock %}">
   {% block pagina %}
   {% from "_ui.html" import icono %}
-  {# Accesos por rol: (endpoint, texto, icono, ¿está activo en esta página?). #}
+  {# Secciones de la barra lateral por rol: (url, texto, icono, ¿es la sección de esta página?).
+     El icono dice lo mismo que el texto que aparece al desplegar la barra. #}
   {% set vista = request.endpoint or '' %}
+  {% set tabla = (request.view_args or {}).get('tabla', '') %}
   {% if usuario %}
-    {% set accesos = [("main.inicio", "Inicio", "inicio", vista == "main.inicio")] %}
+    {% set accesos = [(url_for('main.inicio'), "Inicio", "inicio", vista == "main.inicio")] %}
     {% if usuario.rol == 'docente' %}
+      {# Las notas desde Excel se cargan dentro de cada grupo (Mis grupos → el grupo): cuentan como «Mis grupos». #}
       {% set accesos = accesos + [
-        ("docente.grupos", "Mis grupos", "grupos", request.blueprint == "docente"),
-        ("importacion.formulario", "Importar reportes", "importar", request.blueprint == "importacion"),
-        ("riesgo.programa", "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
-        ("riesgo.priorizacion", "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
+        (url_for('docente.grupos'), "Mis grupos", "grupos", request.blueprint == "docente"),
+        (url_for('importacion.formulario'), "Importar reportes", "importar", request.blueprint == "importacion"),
+        (url_for('riesgo.programa'), "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
+        (url_for('riesgo.priorizacion'), "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
       ] %}
     {% elif usuario.rol == 'director_programa' %}
       {% set accesos = accesos + [
-        ("riesgo.programa", "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
-        ("riesgo.priorizacion", "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
+        (url_for('riesgo.programa'), "Mapa de riesgo", "mapa", request.blueprint == "riesgo" and vista != "riesgo.priorizacion"),
+        (url_for('riesgo.priorizacion'), "Priorización", "priorizacion", vista == "riesgo.priorizacion"),
       ] %}
     {% elif usuario.rol == 'administrador' %}
+      {# Atajos a las tablas que más se administran; el resto está en «Tablas de la base». #}
+      {% set cuentas, reglas = ('usuario', 'docente', 'rol'), ('regla_alerta', 'nivel_riesgo', 'indicador') %}
       {% set accesos = accesos + [
-        ("admin.admin_inicio", "Administración", "admin", request.blueprint == "admin"),
+        (url_for('admin.admin_inicio'), "Tablas de la base", "tabla",
+          request.blueprint == "admin" and tabla not in cuentas and tabla not in reglas and tabla != 'importacion'),
+        (url_for('admin.admin_tabla', tabla='usuario'), "Cuentas", "cuentas", tabla in cuentas),
+        (url_for('admin.admin_tabla', tabla='regla_alerta'), "Reglas de alerta", "reglas", tabla in reglas),
+        (url_for('admin.admin_tabla', tabla='importacion'), "Bitácora de importaciones", "bitacora", tabla == 'importacion'),
       ] %}
     {% endif %}
+    {% set ns = namespace(actual=-1) %}
+    {% for acceso in accesos %}{% if acceso[3] and ns.actual < 0 %}{% set ns.actual = loop.index0 %}{% endif %}{% endfor %}
   {% endif %}
-  {# La cabecera queda fija arriba al desplazarse: firma de la universidad y del proyecto, cuenta y menú. #}
+  {# La firma queda fija arriba al desplazarse: escudo | nombre del proyecto, y la cuenta. #}
   <header class="cabecera">
     <div class="cabecera-firma">
-      <a class="firma" href="{{ url_for('main.inicio') if usuario else url_for('auth.login') }}" aria-label="Alertas de Riesgo USB, Universidad Simón Bolívar: ir al inicio">
+      <a class="firma" href="{{ url_for('main.inicio') if usuario else url_for('auth.login') }}" aria-label="Mapas de Riesgo USB, Universidad Simón Bolívar: ir al inicio">
         <img class="firma-logo" src="{{ url_for('static', filename='images/logo-universidad.png') }}" alt="" width="572" height="349">
-        <span class="firma-universidad" aria-hidden="true">
-          {# Cada letra en su caja: «UNIVERSIDAD» se reparte justo al ancho de «SIMÓN BOLÍVAR», como en la firma impresa. #}
-          <span class="firma-universidad-linea1">{% for letra in "Universidad" %}<span>{{ letra }}</span>{% endfor %}</span>
-          <span class="firma-universidad-linea2">Simón Bolívar</span>
-          <span class="firma-universidad-sede"><span>Barranquilla y Cúcuta – Colombia</span><span class="firma-universidad-barra"></span><span>Vigilada Mineducación</span></span>
-        </span>
         <span class="firma-separador" aria-hidden="true"></span>
         <span class="firma-proyecto" aria-hidden="true">
-          <span class="firma-proyecto-linea1">Alertas de</span>
+          <span class="firma-proyecto-linea1">Mapas de</span>
           <span class="firma-proyecto-linea2">Riesgo USB</span>
           <span class="firma-proyecto-franja"><span></span><span></span><span></span></span>
         </span>
@@ -61,34 +71,47 @@
         </span>
         <form class="cuenta-salir" method="post" action="{{ url_for('auth.cerrar_sesion') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="boton-salir">{{ icono('salir') }}<span>Cerrar sesión</span></button>
+          <button type="submit" class="secondary boton-salir">{{ icono('salir') }}<span>Cerrar sesión</span></button>
         </form>
       </div>
       {% endif %}
     </div>
+  </header>
+  <div class="marco{{ ' con-lateral' if usuario }}">
     {% if usuario %}
-    <nav class="menu" aria-label="Navegación principal">
-      <ul>
-        {% for endpoint, texto, nombre_icono, activo in accesos %}
-        {# El indicador del acceso actual se desliza al de la página nueva al navegar (transición entre documentos). #}
-        <li><a href="{{ url_for(endpoint) }}"{% if activo %} aria-current="page"{% endif %}>{{ icono(nombre_icono) }}<span>{{ texto }}</span>{% if activo %}<span class="menu-indicador" aria-hidden="true"></span>{% endif %}</a></li>
-        {% endfor %}
-      </ul>
+    {# Barra lateral: colapsada muestra los iconos y, al pasar el mouse o enfocar uno, su nombre en un globo.
+       El botón de abajo la expande con los nombres (y lo recuerda). La pestaña activa, del gris de la página,
+       sigue al mouse y vuelve a la sección actual. #}
+    <nav class="lateral" id="lateral" aria-label="Navegación principal">
+      <div class="lateral-panel">
+        <div class="lateral-pista" style="--actual: {{ ns.actual }}"{% if ns.actual < 0 %} data-sin-actual{% endif %}>
+          <span class="lateral-indicador" aria-hidden="true"></span>
+          <ul class="lateral-lista">
+            {% for url, texto, nombre_icono, activo in accesos %}
+            <li><a href="{{ url }}"{% if loop.index0 == ns.actual %} aria-current="page"{% endif %}>{{ icono(nombre_icono) }}<span class="lateral-texto">{{ texto }}</span></a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {# Necesita JavaScript (lateral.js lo muestra); su nombre accesible cambia con el estado. #}
+        <button type="button" class="lateral-expandir" aria-controls="lateral" aria-expanded="false" aria-label="Expandir menú" hidden>{{ icono('expandir') }}<span class="lateral-texto" aria-hidden="true">Contraer menú</span></button>
+      </div>
     </nav>
     {% endif %}
-  </header>
-  {# Franja de la página: ruta, título, contexto y, en el mapa, el resumen por nivel. #}
-  {% if self.banda() | trim %}
-  <section class="banda">
-    <div class="columna">{% block banda %}{% endblock %}</div>
-  </section>
-  {% endif %}
-  <main>
-    {% include "_avisos.html" %}
-    {% block contenido %}{% endblock %}
-  </main>
-  <footer class="pie">Universidad Simón Bolívar <span aria-hidden="true">·</span> Barranquilla y Cúcuta – Colombia <span aria-hidden="true">·</span> Vigilada Mineducación</footer>
-  {% if usuario %}<script src="{{ url_for('static', filename='js/cabecera.js') }}" defer></script>{% endif %}
+    <div class="marco-contenido">
+      {# Encabezado de la página: ruta, título, contexto y, en el mapa, el resumen por nivel. #}
+      {% if self.banda() | trim %}
+      <section class="banda {% block clase_banda %}{% endblock %}">
+        <div class="columna">{% block banda %}{% endblock %}</div>
+      </section>
+      {% endif %}
+      <main>
+        {% include "_avisos.html" %}
+        {% block contenido %}{% endblock %}
+      </main>
+      <footer class="pie">Universidad Simón Bolívar <span aria-hidden="true">·</span> Barranquilla y Cúcuta – Colombia <span aria-hidden="true">·</span> Vigilada Mineducación</footer>
+    </div>
+  </div>
+  {% if usuario %}<script src="{{ url_for('static', filename='js/lateral.js') }}" defer></script>{% endif %}
   {% endblock %}
   {% block scripts %}{% endblock %}
 </body>

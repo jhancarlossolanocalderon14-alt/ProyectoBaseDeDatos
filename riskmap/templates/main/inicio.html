@@ -1,55 +1,109 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icono %}
-{# Accesos de cada rol: (endpoint, icono, título, qué se hace ahí). El primero es la acción principal. #}
-{% if usuario.rol == 'administrador' %}
-  {% set espacio = 'Espacio del Administrador' %}
-  {% set acciones = [
-    ('admin.admin_inicio', 'admin', 'Abrir módulo Administrador', 'Mantienes el catálogo (programas, periodos, asignaturas y grupos), las cuentas (cada cuenta de docente crea su registro de docente) y las reglas de puntaje y niveles de riesgo.'),
-  ] %}
-{% elif usuario.rol == 'docente' %}
-  {% set espacio = 'Espacio del Docente' %}
-  {% set acciones = [
-    ('docente.grupos', 'grupos', 'Ver mis grupos', 'Consultas tus grupos asignados y el nivel de riesgo de sus estudiantes.'),
-    ('importacion.formulario', 'importar', 'Importar reportes', 'Subes los PDF de notas e inasistencia del portal académico: se convierten a Excel y se guardan en la base de datos.'),
-    ('riesgo.programa', 'mapa', 'Mapa de riesgo', 'Consultas el mapa de riesgo de tus grupos por semestre, asignatura y estudiante, y buscas a un estudiante por código.'),
-    ('docente.calificaciones', 'excel', 'Cargar notas desde Excel', 'También puedes cargar las notas de un grupo desde un archivo Excel.'),
-  ] %}
-{% else %}
-  {% set espacio = 'Espacio del Director de Programa' %}
-  {% set acciones = [
-    ('riesgo.programa', 'mapa', 'Abrir mapa de riesgo', 'Consultas el mapa de riesgo de tu programa por semestre, asignatura y estudiante, y buscas a un estudiante por código.'),
-    ('riesgo.priorizacion', 'priorizacion', 'Cola de priorización', 'Revisas la cola de priorización para decidir a quién atender primero.'),
-  ] %}
-{% endif %}
+{% import "_ui.html" as ui %}
+{# Inicio de cada rol: saludo sobre la trama del inicio de sesión, cuatro cifras del periodo actual (cada una lleva
+   a donde se revisa) y tres accesos rápidos a las tareas más frecuentes del rol.
+   `cifras` viene de services/panel.py; es None si la base no respondió. #}
+{% set rol = usuario.rol %}
+{% set espacio = {'administrador': 'Espacio del Administrador', 'docente': 'Espacio del Docente'}.get(rol, 'Espacio del Director de Programa') %}
+{% set periodo = cifras.periodo.nombre if cifras and cifras.periodo else none %}
+{% set niveles = (cifras.niveles if cifras and cifras.niveles else {'total': 0, 'rojo': 0, 'amarillo': 0}) %}
+{% macro porcentaje(parte, total) %}{{ ((parte * 100 / total) | round | int) if total else 0 }} %{% endmacro %}
 
+{% block clase_banda %}banda-bienvenida{% endblock %}
 {% block banda %}
 <div class="banda-cabeza">
   <div class="banda-titulo">
     <h1>Bienvenido, {{ usuario.nombre }}</h1>
     <p class="banda-contexto">{{ espacio }} · Universidad Simón Bolívar, sede Cúcuta</p>
   </div>
-  <div class="banda-acciones">
-    {% set principal = acciones[0] %}
-    <a class="button" href="{{ url_for(principal[0]) }}">{{ icono(principal[1]) }}{{ principal[2] }}</a>
-  </div>
 </div>
+<p class="banda-nota">Los niveles de riesgo son indicadores internos para ordenar el seguimiento. No son diagnósticos,
+  sanciones ni predicciones de deserción.</p>
 {% endblock %}
 
 {% block contenido %}
-<section class="card">
-  <div class="card-cabeza"><h2>Qué puedes hacer</h2></div>
-  <ul class="lanzador">
-    {% for endpoint, nombre_icono, titulo_accion, descripcion in acciones %}
+{# Una cifra: (icono, valor, qué es, detalle, tono de nivel o none, url o none). #}
+{% if cifras is none %}
+  {% call ui.aviso('aviso', 'No se pudieron calcular las cifras del periodo') %}
+    <p>Revisa la conexión con la base de datos y vuelve a cargar la página. Los accesos de abajo funcionan igual.</p>
+  {% endcall %}
+{% else %}
+  {% set ultima = cifras.ultima %}
+  {% set cifra_ultima = ('bitacora', ultima.importado_en | fecha(false) if ultima else 'Ninguna',
+                         'Última importación',
+                         (ultima.grupo ~ (' · ' ~ ultima.usuario if rol != 'docente' else '')) if ultima else 'Aún no se ha importado ningún reporte.',
+                         none) %}
+  {% if rol == 'administrador' %}
+    {% set lista = [
+      ('estudiante', niveles.total, 'Estudiantes monitoreados', 'Con matrícula en el periodo', none, url_for('admin.admin_tabla', tabla='estudiante')),
+      ('nivel-rojo', niveles.rojo, 'En atención prioritaria', porcentaje(niveles.rojo, niveles.total) ~ ' de los estudiantes', 'rojo', none),
+      ('docente', cifras.docentes or 0, 'Docentes activos', 'Con grupos en el periodo', none, url_for('admin.admin_tabla', tabla='docente')),
+      cifra_ultima + (url_for('admin.admin_tabla', tabla='importacion'),),
+    ] %}
+  {% elif rol == 'docente' %}
+    {% set lista = [
+      ('grupos', cifras.grupos or 0, 'Mis grupos', 'Que dictas en el periodo', none, url_for('docente.grupos')),
+      ('estudiante', niveles.total, 'Estudiantes', 'En tus grupos', none, url_for('riesgo.programa')),
+      ('nivel-rojo', niveles.rojo, 'En atención prioritaria', porcentaje(niveles.rojo, niveles.total) ~ ' de tus estudiantes', 'rojo', url_for('riesgo.priorizacion')),
+      cifra_ultima + (url_for('importacion.formulario'),),
+    ] %}
+  {% else %}
+    {% set lista = [
+      ('estudiante', niveles.total, 'Estudiantes analizados', 'De tu programa', none, url_for('riesgo.programa')),
+      ('nivel-rojo', niveles.rojo, 'En atención prioritaria', porcentaje(niveles.rojo, niveles.total) ~ ' del programa', 'rojo', url_for('riesgo.priorizacion')),
+      ('nivel-amarillo', niveles.amarillo, 'Requieren atención', porcentaje(niveles.amarillo, niveles.total) ~ ' del programa', 'amarillo', url_for('riesgo.priorizacion')),
+      cifra_ultima + (none,),
+    ] %}
+  {% endif %}
+  <section class="inicio-seccion" aria-labelledby="cifras-titulo">
+    <h2 id="cifras-titulo">{{ 'Periodo ' ~ periodo if periodo else 'Sin periodos registrados' }}</h2>
+    <ul class="cifras-tarjetas">
+      {% for nombre_icono, valor, texto, detalle, tono, url in lista %}
+      <li>
+        {% if url %}<a class="cifra-tarjeta{{ ' nivel-' ~ tono if tono }}" href="{{ url }}">{% else %}<div class="cifra-tarjeta{{ ' nivel-' ~ tono if tono }}">{% endif %}
+          <span class="cifra-icono">{{ ui.icono(nombre_icono) }}</span>
+          <strong class="cifra-valor{{ (' cifra-fecha' if cifras.ultima else ' cifra-vacia') if loop.last }}">{{ valor }}</strong>
+          <span class="cifra-texto">{{ texto }}</span>
+          <span class="cifra-detalle">{{ detalle }}</span>
+        {% if url %}</a>{% else %}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{# Accesos rápidos: (endpoint, argumentos, icono, título, qué se hace ahí). #}
+{% if rol == 'administrador' %}
+  {% set accesos_rapidos = [
+    ('admin.admin_tabla', {'tabla': 'regla_alerta'}, 'reglas', 'Configurar reglas de alerta', 'Ajusta los puntos de cada indicador y el puntaje de cada nivel.'),
+    ('admin.admin_tabla', {'tabla': 'usuario'}, 'cuentas', 'Gestionar usuarios', 'Crea cuentas, asigna roles y cambia contraseñas.'),
+    ('admin.admin_tabla', {'tabla': 'importacion'}, 'bitacora', 'Consultar la bitácora', 'Quién importó reportes, cuándo y qué se guardó.'),
+  ] %}
+{% elif rol == 'docente' %}
+  {% set accesos_rapidos = [
+    ('importacion.formulario', {}, 'importar', 'Importar reportes', 'Sube los PDF de notas e inasistencia de un grupo.'),
+    ('docente.grupos', {}, 'grupos', 'Ver mis grupos', 'Tus grupos, sus estudiantes y sus notas.'),
+    ('riesgo.priorizacion', {}, 'priorizacion', 'Revisar la priorización', 'Tus estudiantes, del mayor riesgo al menor.'),
+  ] %}
+{% else %}
+  {% set accesos_rapidos = [
+    ('riesgo.programa', {}, 'mapa', 'Abrir el mapa de riesgo', 'El programa por semestre, asignatura y estudiante.'),
+    ('riesgo.priorizacion', {}, 'priorizacion', 'Revisar la priorización', 'Los estudiantes del programa, del mayor riesgo al menor.'),
+    ('riesgo.programa', {'_anchor': 'codigo'}, 'buscar', 'Buscar un estudiante', 'Abre la ficha de un estudiante con su código.'),
+  ] %}
+{% endif %}
+<section class="inicio-seccion" aria-labelledby="accesos-titulo">
+  <h2 id="accesos-titulo">Accesos rápidos</h2>
+  <ul class="accesos-rapidos">
+    {% for endpoint, argumentos, nombre_icono, titulo_acceso, descripcion in accesos_rapidos %}
     <li>
-      <a href="{{ url_for(endpoint) }}">
-        <span class="lanzador-icono">{{ icono(nombre_icono) }}</span>
-        <span class="lanzador-texto"><strong>{{ titulo_accion }}</strong><span>{{ descripcion }}</span></span>
-        {{ icono('siguiente', 'lanzador-ir') }}
+      <a class="acceso-rapido" href="{{ url_for(endpoint, **argumentos) }}">
+        <span class="acceso-rapido-icono">{{ ui.icono(nombre_icono) }}</span>
+        <span class="acceso-rapido-texto"><strong>{{ titulo_acceso }}</strong><span>{{ descripcion }}</span></span>
+        {{ ui.icono('siguiente', 'acceso-rapido-ir') }}
       </a>
     </li>
     {% endfor %}
   </ul>
 </section>
-<p class="nota-uso">Los niveles de riesgo son indicadores internos para ordenar el seguimiento. No son diagnósticos,
-  sanciones ni predicciones de deserción.</p>
 {% endblock %}

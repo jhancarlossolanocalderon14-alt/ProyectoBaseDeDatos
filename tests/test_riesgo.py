@@ -198,7 +198,7 @@ class GruposDocenteTests(Base):
                       "1 atención prioritaria, 0 requiere atención, 1 bajo / normal, 0 sin datos", "Sin matrículas"):
             self.assertIn(texto, html)
         listar.return_value = []
-        self.assertIn("No tienes grupos asignados", self.html("/docente/grupos"))
+        self.assertIn("Aún no tienes grupos asignados", self.html("/docente/grupos"))
 
     @patch("riskmap.routes.docente._riesgo_docente")
     def test_group_detail_orders_students_and_hides_the_full_file(self, riesgo):

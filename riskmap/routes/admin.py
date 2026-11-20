@@ -5,7 +5,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from werkzeug.security import generate_password_hash
 
 from ..auth import requiere_admin
-from ..constants import GRUPOS_TABLAS, TABLAS
+from ..constants import ETIQUETAS_COLUMNAS, GRUPOS_TABLAS, INFO_TABLAS, TABLAS
 from ..database import REGISTRO_EN_USO, VALOR_DUPLICADO, consulta, mensaje_restriccion, transaccion
 from ..services.docentes import asegurar_docente, quitar_docente
 from ..services.schema import obtener_campos
@@ -47,10 +47,25 @@ def permitidas(tabla):
     return PERMISOS.get(tabla, (set(ACCIONES), None))[0]
 
 
+def contar_registros():
+    """{tabla: número de registros} de todas las tablas administrables; {} si la base no responde
+    (el inicio del módulo se muestra igual, sin los conteos)."""
+    try:
+        with consulta() as cursor:
+            # Los nombres salen de TABLAS (lista fija), nunca de la petición.
+            cursor.execute(" UNION ALL ".join(f"SELECT '{tabla}' AS tabla, COUNT(*) AS filas FROM `{tabla}`"
+                                              for tabla in TABLAS))
+            return {fila["tabla"]: fila["filas"] for fila in cursor.fetchall()}
+    except Exception:
+        current_app.logger.exception("No se pudieron contar los registros de las tablas")
+        return {}
+
+
 @bp.route("/admin")
 @requiere_admin
 def admin_inicio():
-    return render_template("admin/index.html", titulo="Administrador", grupos_tablas=GRUPOS_TABLAS)
+    return render_template("admin/inicio.html", titulo="Administración", grupos_tablas=GRUPOS_TABLAS,
+                           info_tablas=INFO_TABLAS, conteos=contar_registros())
 
 
 @bp.route("/admin/<tabla>")
@@ -66,9 +81,13 @@ def admin_tabla(tabla):
         if request.args.get("editar") and "actualizar" in permitidas(tabla):
             cursor.execute(f"SELECT * FROM `{tabla}` WHERE `{pk}`=%s", (request.args["editar"],))
             registro = cursor.fetchone()
-    return render_template("admin/tabla.html", titulo=tabla, tabla=tabla, campos=campos, pk=pk, filas=filas,
-                           registro=registro, permisos=permitidas(tabla), aviso=PERMISOS.get(tabla, (None, None))[1],
-                           editables=EDITABLES.get(tabla))
+    nombre, icono, descripcion = INFO_TABLAS[tabla]
+    # El panel del formulario se abre solo al editar o con ?nuevo (sin JavaScript también funciona).
+    return render_template("admin/tabla.html", titulo=nombre, tabla=tabla, nombre_tabla=nombre, icono_tabla=icono,
+                           descripcion=descripcion, campos=campos, pk=pk, filas=filas, registro=registro,
+                           abrir_panel=registro is not None or "nuevo" in request.args,
+                           permisos=permitidas(tabla), aviso=PERMISOS.get(tabla, (None, None))[1],
+                           editables=EDITABLES.get(tabla), etiquetas_columnas=ETIQUETAS_COLUMNAS)
 
 
 def bloqueo_propia_cuenta(tabla, accion, formulario):

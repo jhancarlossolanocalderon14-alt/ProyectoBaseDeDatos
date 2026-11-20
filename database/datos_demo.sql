@@ -10,6 +10,7 @@
 --   director@demo.test   Director de Programa (ve el mapa de riesgo del programa)
 --   docente1@demo.test   Docente de Cálculo, Álgebra, Bases de Datos y Probabilidad
 --   docente2@demo.test   Docente de Programación I y II, Estructura de Datos e Inglés
+--   admin@demo.test      Administrador (catálogo, cuentas y reglas del motor de alertas)
 -- Cámbialas o bórralas antes de usar la aplicación con datos reales.
 -- ============================================================================
 
@@ -24,6 +25,7 @@ INSERT INTO periodo (anio, numero) VALUES (2026, 2);
 INSERT INTO usuario (nombre, correo, password_hash, rol, id_programa) VALUES ('Directora Demo', 'director@demo.test', 'scrypt:32768:8:1$HJIC0XhsDyv45oCv$8676dbe1175bee6c91fa95d4c3aed8b5642aed38abf4d108cc461749b5f7282a1d7ed0854e4170a8267d93c67fca38571f4024540d7bc56368b95fbe58931873', 'director_programa', (SELECT id_programa FROM programa WHERE cod_programa = 'IDIA'));
 INSERT INTO usuario (nombre, correo, password_hash, rol, id_programa) VALUES ('Docente Demo Uno', 'docente1@demo.test', 'scrypt:32768:8:1$HJIC0XhsDyv45oCv$8676dbe1175bee6c91fa95d4c3aed8b5642aed38abf4d108cc461749b5f7282a1d7ed0854e4170a8267d93c67fca38571f4024540d7bc56368b95fbe58931873', 'docente', NULL);
 INSERT INTO usuario (nombre, correo, password_hash, rol, id_programa) VALUES ('Docente Demo Dos', 'docente2@demo.test', 'scrypt:32768:8:1$HJIC0XhsDyv45oCv$8676dbe1175bee6c91fa95d4c3aed8b5642aed38abf4d108cc461749b5f7282a1d7ed0854e4170a8267d93c67fca38571f4024540d7bc56368b95fbe58931873', 'docente', NULL);
+INSERT INTO usuario (nombre, correo, password_hash, rol, id_programa) VALUES ('Administrador Demo', 'admin@demo.test', 'scrypt:32768:8:1$HJIC0XhsDyv45oCv$8676dbe1175bee6c91fa95d4c3aed8b5642aed38abf4d108cc461749b5f7282a1d7ed0854e4170a8267d93c67fca38571f4024540d7bc56368b95fbe58931873', 'administrador', NULL);
 INSERT INTO docente (cod_docente, id_usuario) SELECT 'DEMO-01', id_usuario FROM usuario WHERE correo = 'docente1@demo.test';
 INSERT INTO docente (cod_docente, id_usuario) SELECT 'DEMO-02', id_usuario FROM usuario WHERE correo = 'docente2@demo.test';
 

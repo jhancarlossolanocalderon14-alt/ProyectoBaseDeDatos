@@ -19,3 +19,7 @@ FORM: Tarjeta de portal institucional en tres bandas; no salió de la tirada: el
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 Fuera por decisión del usuario: Microsoft, QR, Conocer usuario, Restablecer contraseña, Crédito Institucional. Egresados se cambió por Portal Estudiantil (https://cucuta.unisimon.edu.co/estudiante/) a pedido del usuario.
+
+Actualización 2026-11-19 (decisión del usuario): el nombre pasa a MAPAS DE RIESGO USB; la cabecera de la tarjeta deja de ser la imagen del banner y se arma en HTML con los mismos textos y composición, sobre el verde del banner recreado en CSS; el pie negro de contacto y portales se quitó. Reglas vigentes: docs/sistema-de-diseno/pantallas/acceso.md.
+
+Actualización 2026-11-20 (decisión del usuario): la cabecera de la tarjeta vuelve a ser imagen, el banner nuevo del usuario (cabecera-acceso.webp, 1024×363, con MAPAS DE RIESGO USB), entero; la tarjeta tiene bordes de 16 px y los campos y el botón de 6 px. El fondo (trama y destellos) no cambia.

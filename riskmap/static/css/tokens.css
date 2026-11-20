@@ -1,0 +1,284 @@
+/* =============================================================================
+   Mapas de Riesgo USB · Tokens del sistema de diseño (versión 2)
+   Universidad Simón Bolívar, sede Cúcuta.
+
+   Dos niveles:
+   1. Primitivos: la paleta en bruto (verde institucional, neutros, niveles, información).
+      Los componentes NUNCA los usan directamente.
+   2. Semánticos: el papel de cada color, medida o tiempo. Los componentes usan solo estos.
+
+   Verde oficial: #09843B (RGB 9, 132, 59), según el manual de identidad de Unisimón; es también
+   el color del logo del proyecto. No se modifica. El resto de la escala se calculó en OKLCH con su
+   mismo matiz; los tintes claros llevan poco croma para que la interfaz no se vea saturada.
+   Todos los pares de texto cumplen WCAG 2.2 AA (ver docs/sistema-de-diseno/MASTER.md).
+   ============================================================================= */
+
+/* Orden de las capas: lo que va después gana, sin importar la especificidad. */
+@layer tokens, base, componentes, pantallas;
+
+@layer tokens {
+  :root {
+    /* ---------- 1. Primitivos ---------- */
+
+    /* Verde Unisimón (matiz 150 en OKLCH). 500 = oficial. */
+    --verde-50: #F1F9F3;
+    --verde-100: #E5F4E7;
+    --verde-200: #CCE9D0;
+    --verde-300: #A2D2AA;
+    --verde-400: #64B375;
+    --verde-500: #09843B;
+    --verde-600: #216B37;
+    --verde-700: #19572B;
+    --verde-800: #12401F;
+    --verde-900: #0D2814;
+
+    /* Neutros: grises casi puros con un rastro del matiz verde (croma 0,002 a 0,012). */
+    --neutro-0: #FFFFFF;
+    --neutro-25: #F9FAF9;
+    --neutro-50: #F4F6F4;
+    --neutro-100: #E9ECEA;
+    --neutro-200: #DBDFDC;
+    --neutro-300: #C5CAC6;
+    --neutro-400: #8D928D;
+    --neutro-500: #707771;
+    --neutro-600: #565D57;
+    --neutro-700: #3E443F;
+    --neutro-800: #2A302B;
+    --neutro-900: #171C18;
+
+    /* Niveles de riesgo: tinte (fondo de etiqueta), borde, relleno (barra), sólido (icono y punto), tinta (texto). */
+    --rojo-tinte: #FEEEEB;
+    --rojo-borde: #FACAC4;
+    --rojo-relleno: #DC6E64;
+    --rojo-solido: #C1413A;
+    --rojo-tinta: #822823;
+
+    --amarillo-tinte: #FEF4E4;
+    --amarillo-borde: #FCD8A2;
+    --amarillo-relleno: #F7BE5F;
+    --amarillo-solido: #B57F0B;
+    --amarillo-tinta: #6C4C0E;
+
+    /* Verde de nivel: más azulado que el de marca (matiz 165) para no confundir «bajo riesgo» con «acción». */
+    --menta-tinte: #E4F8EE;
+    --menta-borde: #BDE6D3;
+    --menta-relleno: #80D1AF;
+    --menta-solido: #2D9570;
+    --menta-tinta: #17543E;
+
+    --gris-tinte: #EBEDEB;
+    --gris-borde: #D1D5D2;
+    --gris-relleno: #D5D9D5;
+    --gris-solido: #787D79;
+    --gris-tinta: #4E544F;
+
+    --azul-tinte: #ECF5FE;
+    --azul-borde: #C4DAF2;
+    --azul-solido: #3772AC;
+    --azul-tinta: #205282;
+
+    /* ---------- 2. Semánticos ---------- */
+
+    /* Marca y acción */
+    --color-marca: var(--verde-500);              /* botón principal, foco, iconos de marca, sello */
+    --color-marca-hover: var(--verde-600);
+    --color-marca-presionado: var(--verde-700);
+    --color-sobre-marca: var(--neutro-0);         /* texto sobre verde: 4,80:1 */
+    --color-marca-suave: var(--verde-50);         /* fila o acceso seleccionado, zona de arrastre */
+    --color-marca-suave-hover: var(--verde-100);
+    --color-marca-borde: var(--verde-200);
+
+    --color-enlace: var(--verde-600);             /* 6,52:1 sobre blanco */
+    --color-enlace-hover: var(--verde-700);
+
+    /* Menú institucional: hermano sobrio del verde profundo del banner (#025525). */
+    --color-menu: var(--verde-700);               /* barra lateral */
+    --color-menu-activo: var(--verde-800);        /* acceso tocado o con foco */
+    --color-menu-texto: var(--verde-200);         /* 6,61:1 */
+    --color-menu-texto-activo: var(--neutro-0);
+    --color-menu-indicado: var(--verde-700);      /* texto sobre la pestaña activa (gris del lienzo): 7,93:1 */
+
+    /* Superficies */
+    --color-lienzo: var(--neutro-50);             /* fondo de la aplicación */
+    --color-superficie: var(--neutro-0);          /* tarjetas, encabezado de página, campos */
+    --color-superficie-sutil: var(--neutro-25);   /* hover de fila, tarjeta de ayuda */
+    --color-superficie-hundida: var(--neutro-50); /* cabecera de tabla, código */
+
+    /* Texto */
+    --color-texto: var(--neutro-900);             /* 17,3:1 */
+    --color-texto-secundario: var(--neutro-600);  /* 6,8:1 en blanco, 6,2:1 en lienzo */
+    --color-texto-placeholder: var(--neutro-500); /* solo sobre blanco: 4,6:1 */
+    --color-texto-deshabilitado: var(--neutro-400);
+
+    /* Bordes */
+    --color-borde: var(--neutro-200);             /* tarjetas, separadores */
+    --color-borde-sutil: var(--neutro-100);       /* entre filas de tabla */
+    --color-borde-control: var(--neutro-400);     /* campos y selects: 3,17:1 (WCAG 1.4.11) */
+    --color-borde-control-hover: var(--neutro-500);
+    --color-foco: var(--verde-500);
+
+    /* Estados del sistema (avisos): tinte + borde + tinta, siempre con icono y texto. */
+    --color-exito-fondo: var(--verde-50);
+    --color-exito-borde: var(--verde-200);
+    --color-exito-texto: var(--verde-700);
+    --color-error-fondo: var(--rojo-tinte);
+    --color-error-borde: var(--rojo-borde);
+    --color-error-texto: var(--rojo-tinta);
+    --color-error-solido: var(--rojo-solido);     /* texto e icono del botón destructivo: 5,14:1 */
+    --color-aviso-fondo: var(--amarillo-tinte);
+    --color-aviso-borde: var(--amarillo-borde);
+    --color-aviso-texto: var(--amarillo-tinta);
+    --color-info-fondo: var(--azul-tinte);
+    --color-info-borde: var(--azul-borde);
+    --color-info-texto: var(--azul-tinta);
+
+    /* Niveles de riesgo (el código del nivel en la base: rojo, amarillo, verde; más «sin datos»). */
+    --nivel-rojo-fondo: var(--rojo-tinte);
+    --nivel-rojo-borde: var(--rojo-borde);
+    --nivel-rojo-relleno: var(--rojo-relleno);
+    --nivel-rojo-icono: var(--rojo-solido);
+    --nivel-rojo-texto: var(--rojo-tinta);
+
+    --nivel-amarillo-fondo: var(--amarillo-tinte);
+    --nivel-amarillo-borde: var(--amarillo-borde);
+    --nivel-amarillo-relleno: var(--amarillo-relleno);
+    --nivel-amarillo-icono: var(--amarillo-solido);
+    --nivel-amarillo-texto: var(--amarillo-tinta);
+
+    --nivel-verde-fondo: var(--menta-tinte);
+    --nivel-verde-borde: var(--menta-borde);
+    --nivel-verde-relleno: var(--menta-relleno);
+    --nivel-verde-icono: var(--menta-solido);
+    --nivel-verde-texto: var(--menta-tinta);
+
+    --nivel-sin-datos-fondo: var(--gris-tinte);
+    --nivel-sin-datos-borde: var(--gris-borde);
+    --nivel-sin-datos-relleno: var(--gris-relleno);
+    --nivel-sin-datos-icono: var(--gris-solido);
+    --nivel-sin-datos-texto: var(--gris-tinta);
+
+    --nivel-cifra: var(--neutro-900);             /* cifras dentro de la barra, en todos los niveles: ≥ 5,3:1 */
+
+    /* Firma institucional (cabecera y acceso): se conserva tal cual el banner del usuario. */
+    --firma-verde: var(--verde-500);
+    --firma-tinta: #1B211D;
+    --firma-franja-verde: #3CC165;
+    --firma-franja-amarillo: #F2C230;
+    --firma-franja-rojo: #E2483B;
+    /* Ancho del escudo: centrado sobre los iconos de la barra lateral, deja el mismo aire a la izquierda,
+       arriba y abajo (17 px con la cabecera de 72 px y la barra de 84 px; 14 px bajo 768 px). */
+    --firma-escudo: 62px;
+
+    /* ---------- Tipografía ---------- */
+    --fuente-texto: "Source Sans 3", "Segoe UI", system-ui, Arial, sans-serif;
+    --fuente-sello: "Cinzel", "Times New Roman", serif;   /* solo el nombre de la universidad */
+
+    --texto-sm: 0.8125rem;  /* 13 px: etiquetas de nivel, ayudas */
+    --texto-md: 0.875rem;   /* 14 px: etiquetas de campo, cabecera de tabla, migas */
+    --texto-tabla: 0.9375rem; /* 15 px: celdas */
+    --texto-base: 1rem;     /* 16 px: cuerpo */
+    --texto-lg: 1.125rem;   /* 18 px: título de tarjeta pequeña */
+    --texto-xl: 1.25rem;    /* 20 px: h2 */
+    --texto-2xl: 1.5rem;    /* 24 px: h1 en celular, cifra media */
+    --texto-3xl: 1.75rem;   /* 28 px: h1, cifra total */
+
+    --peso-normal: 400;
+    --peso-medio: 600;
+    --peso-fuerte: 700;
+
+    --interlineado-titulo: 1.2;
+    --interlineado-ajustado: 1.35;
+    --interlineado-tabla: 1.4;
+    --interlineado-cuerpo: 1.55;
+
+    --tracking-titulo: -0.01em;
+
+    /* ---------- Espaciado (base 4 px; densidad de tablero) ---------- */
+    --esp-1: 4px;
+    --esp-2: 8px;
+    --esp-3: 12px;
+    --esp-4: 16px;
+    --esp-5: 20px;
+    --esp-6: 24px;
+    --esp-8: 32px;
+    --esp-10: 40px;
+    --esp-12: 48px;
+    --esp-16: 64px;
+
+    /* ---------- Forma ---------- */
+    --radio-sm: 4px;        /* casillas, código, tarjeta de acceso */
+    --radio-md: 6px;        /* botones, campos, avisos, barra de niveles */
+    --radio-lg: 8px;        /* tarjetas, tablas, zona de arrastre */
+    --radio-pill: 999px;    /* etiquetas */
+    --borde-fino: 1px;
+    --borde-foco: 2px;
+
+    /* ---------- Profundidad: el borde define, la sombra acompaña ---------- */
+    --sombra-1: 0 1px 2px rgb(23 28 24 / 0.06);
+    --sombra-2: 0 1px 2px rgb(23 28 24 / 0.05), 0 8px 24px -8px rgb(23 28 24 / 0.14);
+    --sombra-3: 0 2px 6px rgb(23 28 24 / 0.08), 0 24px 48px -16px rgb(23 28 24 / 0.28);
+    --sombra-cabecera: 0 6px 16px -10px rgb(23 28 24 / 0.35);
+
+    /* ---------- Controles ---------- */
+    --control-alto: 44px;           /* objetivo táctil mínimo */
+    --control-alto-compacto: 36px;  /* solo acciones de fila con puntero fino; vuelve a 44 px en pantallas táctiles */
+    --icono-sm: 16px;
+    --icono-md: 18px;
+    --icono-lg: 22px;
+    --icono-trazo: 1.7;
+
+    /* ---------- Diseño ---------- */
+    --ancho-contenido: 1240px;
+    --cabecera-alto: 72px;          /* la firma; 56 px bajo 768 px */
+    /* Barra lateral: colapsada muestra los iconos; al pasar el mouse se despliega con los nombres. */
+    --lateral-ancho: 84px;          /* el escudo de la firma se centra sobre sus iconos */
+    --lateral-ancho-abierto: 256px;
+    --lateral-margen: 12px;         /* aire a la izquierda de la pestaña activa */
+    --lateral-item: 48px;           /* alto de cada acceso */
+    --lateral-paso: 52px;           /* alto + separación: la pestaña se mueve de a un paso */
+    --lateral-inicio: 20px;         /* relleno superior (mayor que la curva) */
+    --lateral-curva: 16px;          /* radio de las curvas hacia afuera de la pestaña */
+    --ancho-lectura: 70ch;
+    --margen-pagina: 24px;          /* 16 px bajo 768 px */
+    --separacion-tarjetas: 20px;
+    /* Puntos de quiebre (no pueden ser variables en @media; se documentan aquí):
+       480 px celular · 768 px tableta · 1024 px portátil · 1280 px escritorio */
+
+    /* ---------- Capas ---------- */
+    --capa-cabecera: 20;
+    --capa-desplegable: 30;
+    --capa-dialogo: 40;
+    --capa-notificacion: 50;
+
+    /* ---------- Movimiento ---------- */
+    --duracion-rapida: 120ms;       /* hover */
+    --duracion-base: 180ms;         /* cambio de estado */
+    --duracion-lenta: 320ms;        /* entrada de página o panel */
+    --duracion-barra: 600ms;        /* revelado de la barra de niveles */
+    --duracion-indicador: 350ms;    /* la pestaña activa sigue al mouse */
+    --duracion-lateral: 340ms;      /* la barra lateral se despliega */
+    --duracion-lateral-cierre: 260ms;  /* y se repliega, un poco más rápido */
+    --curva-estandar: cubic-bezier(0.2, 0, 0, 1);
+    --curva-entrada: cubic-bezier(0.16, 1, 0.3, 1);
+    --curva-elastica: cubic-bezier(0.175, 0.885, 0.32, 1.1);  /* leve rebote de la pestaña (referencia del usuario) */
+    --curva-lateral: cubic-bezier(0.4, 0, 0.2, 1);  /* arranca y llega sin golpe: el despliegue de la barra */
+
+    color-scheme: light;
+  }
+
+  @media (max-width: 767.98px) {
+    :root { --margen-pagina: 16px; --lateral-ancho: 64px; --lateral-margen: 8px; --cabecera-alto: 56px; --firma-escudo: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --duracion-rapida: 0ms;
+      --duracion-base: 0ms;
+      --duracion-lenta: 0ms;
+      --duracion-barra: 0ms;
+      --duracion-indicador: 0ms;
+      --duracion-lateral: 0ms;
+      --duracion-lateral-cierre: 0ms;
+    }
+  }
+}

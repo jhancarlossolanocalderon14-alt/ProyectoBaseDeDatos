@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de componentes · Mapas de Riesgo USB</title>
+  <!-- Guía viva: carga las mismas hojas que la aplicación, así lo que se ve aquí es lo que se ve en la app.
+       Solo la capa «muestra» de abajo es propia de esta página (muestras de color y de tipografía). -->
+  <link rel="stylesheet" href="../../riskmap/static/css/tokens.css">
+  <link rel="stylesheet" href="../../riskmap/static/css/base.css">
+  <link rel="stylesheet" href="../../riskmap/static/css/componentes.css">
+  <link rel="stylesheet" href="../../riskmap/static/css/pantallas.css">
+  <style>
+    @layer muestra {
+      .seccion-titulo { margin-bottom: var(--esp-4); }
+      .seccion-titulo h2 { margin: 0; }
+      .seccion-titulo p { margin: 2px 0 0; color: var(--color-texto-secundario); font-size: var(--texto-md); }
+      .escala { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: var(--esp-2); margin: 0 0 var(--esp-4); padding: 0; list-style: none; }
+      .escala li { display: grid; gap: 2px; font-size: var(--texto-sm); }
+      .escala i { display: block; height: 48px; border: 1px solid rgb(23 28 24 / .08); border-radius: var(--radio-md); }
+      .escala b { font-weight: var(--peso-medio); }
+      .escala code { padding: 0; background: none; color: var(--color-texto-secundario); font-size: 12px; }
+      .oficial b::after { content: " · oficial"; color: var(--color-marca-hover); }
+      .rejilla-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 var(--separacion-tarjetas); }
+      .fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); }
+      .fila > button, .fila > .button { margin: 0; }
+      .tipos { display: grid; gap: var(--esp-3); }
+      .tipos div { display: grid; grid-template-columns: 180px 1fr; align-items: baseline; gap: var(--esp-4); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--color-borde-sutil); }
+      .tipos small { font-size: var(--texto-sm); }
+      @media (max-width: 767.98px) { .tipos div { grid-template-columns: 1fr; gap: 2px; } }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-grupos" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.3a6.5 6.5 0 0 1 3.5 5.7"/></symbol>
+    <symbol id="i-importar" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-mapa" viewBox="0 0 24 24"><path d="m3 6 6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5Z"/><path d="M9 3.5V18"/><path d="M15 6v14.5"/></symbol>
+    <symbol id="i-priorizacion" viewBox="0 0 24 24"><path d="M3.5 6h17"/><path d="M6.5 12h11"/><path d="M9.5 18h5"/></symbol>
+    <symbol id="i-siguiente" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-guardar" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></symbol>
+    <symbol id="i-editar" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-eliminar" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5"/><path d="M14 11v5.5"/></symbol>
+    <symbol id="i-excel" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5Z"/><path d="M14 3.5v5h5"/><path d="M9 11.5h6v6H9Z"/><path d="M12 11.5v6"/><path d="M9 14.5h6"/></symbol>
+    <symbol id="i-salir" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m14 16 4-4-4-4"/><path d="M18 12H9"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.5v.01"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5Z"/><path d="M14 3.5v5h5"/><path d="M9 13h6"/><path d="M9 16.5h4"/></symbol>
+    <symbol id="i-nivel-rojo" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+    <symbol id="i-nivel-amarillo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></symbol>
+    <symbol id="i-nivel-verde" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.3 2.6 2.6 4.8-5.3"/></symbol>
+    <symbol id="i-nivel-sin_datos" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h7"/></symbol>
+  </svg>
+
+  <header class="cabecera">
+    <div class="cabecera-firma">
+      <a class="firma" href="#" aria-label="Mapas de Riesgo USB, Universidad Simón Bolívar: ir al inicio">
+        <img class="firma-logo" src="../../riskmap/static/images/logo-universidad.png" alt="" width="572" height="349">
+        <span class="firma-separador" aria-hidden="true"></span>
+        <span class="firma-proyecto" aria-hidden="true">
+          <span class="firma-proyecto-linea1">Mapas de</span>
+          <span class="firma-proyecto-linea2">Riesgo USB</span>
+          <span class="firma-proyecto-franja"><span></span><span></span><span></span></span>
+        </span>
+      </a>
+      <div class="cuenta">
+        <span class="cuenta-inicial" aria-hidden="true">D</span>
+        <span class="cuenta-datos"><strong>Docente Demo</strong><small>Docente</small></span>
+        <form class="cuenta-salir"><button type="button" class="secondary boton-salir"><svg class="icono" aria-hidden="true"><use href="#i-salir"/></svg><span>Cerrar sesión</span></button></form>
+      </div>
+    </div>
+  </header>
+
+  <div class="marco con-lateral">
+    <nav class="lateral" id="lateral" aria-label="Navegación principal">
+      <div class="lateral-panel">
+        <div class="lateral-pista" style="--actual: 3">
+          <span class="lateral-indicador" aria-hidden="true"></span>
+          <ul class="lateral-lista">
+            <li><a href="#"><svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg><span class="lateral-texto">Inicio</span></a></li>
+            <li><a href="#"><svg class="icono" aria-hidden="true"><use href="#i-grupos"/></svg><span class="lateral-texto">Mis grupos</span></a></li>
+            <li><a href="#"><svg class="icono" aria-hidden="true"><use href="#i-importar"/></svg><span class="lateral-texto">Importar reportes</span></a></li>
+            <li><a href="#" aria-current="page"><svg class="icono" aria-hidden="true"><use href="#i-mapa"/></svg><span class="lateral-texto">Mapa de riesgo</span></a></li>
+            <li><a href="#"><svg class="icono" aria-hidden="true"><use href="#i-priorizacion"/></svg><span class="lateral-texto">Priorización</span></a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <div class="marco-contenido">
+  <section class="banda">
+    <div class="columna">
+      <nav class="migas" aria-label="Ruta">
+        <ol>
+          <li><a href="#">Mapa de riesgo</a><svg class="icono" aria-hidden="true"><use href="#i-siguiente"/></svg></li>
+          <li><a href="#">Semestre 4</a><svg class="icono" aria-hidden="true"><use href="#i-siguiente"/></svg></li>
+          <li><span aria-current="page">Estructuras de Datos</span></li>
+        </ol>
+      </nav>
+      <div class="banda-cabeza">
+        <div class="banda-titulo">
+          <h1>Estructuras de Datos</h1>
+          <p class="banda-contexto">Programa <strong>Ingeniería de Datos e IA</strong> · periodo <strong>2026-2</strong> · datos ficticios</p>
+        </div>
+        <div class="banda-acciones">
+          <form class="filtros">
+            <div>
+              <label for="f-codigo">Buscar estudiante por código</label>
+              <input id="f-codigo" type="search" inputmode="numeric">
+            </div>
+            <button type="button"><svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg>Buscar</button>
+          </form>
+        </div>
+      </div>
+      <div class="resumen">
+        <p class="resumen-total"><strong>42</strong> estudiantes analizados</p>
+        <div class="barra-niveles barra-grande" role="img" aria-label="6 atención prioritaria, 11 requieren atención, 23 bajo o normal, 2 sin datos">
+          <span class="nivel-rojo" style="flex:6">6</span><span class="nivel-amarillo" style="flex:11">11</span><span class="nivel-verde" style="flex:23">23</span><span class="nivel-sin_datos" style="flex:2">2</span>
+        </div>
+        <ul class="resumen-niveles">
+          <li class="resumen-rojo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-rojo"/></svg><strong>6</strong><span>atención prioritaria</span><small>14 %</small></li>
+          <li class="resumen-amarillo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-amarillo"/></svg><strong>11</strong><span>requiere atención</span><small>26 %</small></li>
+          <li class="resumen-verde"><svg class="icono" aria-hidden="true"><use href="#i-nivel-verde"/></svg><strong>23</strong><span>bajo / normal</span><small>55 %</small></li>
+          <li class="resumen-sin_datos"><svg class="icono" aria-hidden="true"><use href="#i-nivel-sin_datos"/></svg><strong>2</strong><span>sin datos todavía</span><small>5 %</small></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="card">
+      <div class="card-cabeza">
+        <h2>Estudiantes por revisar</h2>
+        <a class="enlace-accion" href="#">Ver priorización<svg class="icono" aria-hidden="true"><use href="#i-siguiente"/></svg></a>
+        <p class="muted">Ordenados por puntaje de riesgo, de mayor a menor.</p>
+      </div>
+      <div class="tablewrap">
+        <table class="tabla-casos">
+          <thead><tr><th scope="col">Código</th><th scope="col">Estudiante</th><th scope="col" class="num sec">Promedio</th><th scope="col" class="num sec">% inasistencia</th><th scope="col" class="num">Puntaje</th><th scope="col">Nivel</th><th scope="col">Por qué</th></tr></thead>
+          <tbody>
+            <tr><td class="c-codigo"><a href="#">D-1001</a></td><td class="nombre">Valentina Ríos</td><td class="num sec">2,10</td><td class="num sec">24 %</td><td class="num c-puntaje">75</td><td class="c-nivel"><span class="nivel nivel-rojo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-rojo"/></svg>Atención prioritaria</span></td><td class="motivos"><span class="motivo">Nota menor que 3,0</span><span class="motivo">Inasistencia alta (20 % o más)</span></td></tr>
+            <tr><td class="c-codigo"><a href="#">D-1002</a></td><td class="nombre">Andrés Peña</td><td class="num sec">2,80</td><td class="num sec">12 %</td><td class="num c-puntaje">40</td><td class="c-nivel"><span class="nivel nivel-amarillo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-amarillo"/></svg>Requiere atención</span></td><td class="motivos"><span class="motivo">Nota menor que 3,0</span></td></tr>
+            <tr><td class="c-codigo"><a href="#">D-1003</a></td><td class="nombre">Camila Duarte</td><td class="num sec">4,20</td><td class="num sec">3 %</td><td class="num c-puntaje">0</td><td class="c-nivel"><span class="nivel nivel-verde"><svg class="icono" aria-hidden="true"><use href="#i-nivel-verde"/></svg>Bajo / Normal</span></td><td class="motivos">—</td></tr>
+            <tr><td class="c-codigo"><a href="#">D-1004</a></td><td class="nombre">Julián Mora</td><td class="num sec">—</td><td class="num sec">—</td><td class="num c-puntaje">—</td><td class="c-nivel"><span class="nivel nivel-sin_datos"><svg class="icono" aria-hidden="true"><use href="#i-nivel-sin_datos"/></svg>Sin datos</span></td><td class="motivos">Aún no hay notas importadas</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-cabeza"><h2>Mapa por semestre</h2></div>
+      <div class="tablewrap">
+        <table class="mapa">
+          <thead><tr><th scope="col">Asignatura</th><th scope="col" class="num sec">Matrículas</th><th scope="col" class="columna-barra">Distribución</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="#">Estructuras de Datos</a><small>Código IDIA-401</small></th><td class="num sec">42</td><td class="columna-barra"><div class="barra-niveles" style="--fila:1" role="img" aria-label="6 atención prioritaria, 11 requieren atención, 23 bajo o normal, 2 sin datos"><span class="nivel-rojo" style="flex:6">6</span><span class="nivel-amarillo" style="flex:11">11</span><span class="nivel-verde" style="flex:23">23</span><span class="nivel-sin_datos" style="flex:2">2</span></div></td></tr>
+            <tr><th scope="row"><a href="#">Bases de Datos</a><small>Código IDIA-301</small></th><td class="num sec">38</td><td class="columna-barra"><div class="barra-niveles" style="--fila:2" role="img" aria-label="3 atención prioritaria, 8 requieren atención, 27 bajo o normal"><span class="nivel-rojo" style="flex:3">3</span><span class="nivel-amarillo" style="flex:8">8</span><span class="nivel-verde" style="flex:27">27</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="seccion-titulo"><h2>Color</h2><p>Verde oficial de Unisimón con su escala, neutros casi puros y los cinco tonos de cada nivel.</p></div>
+      <h3>Verde Unisimón</h3>
+      <ul class="escala">
+        <li><i style="background:var(--verde-50)"></i><b>50</b><code>#F1F9F3</code></li>
+        <li><i style="background:var(--verde-100)"></i><b>100</b><code>#E5F4E7</code></li>
+        <li><i style="background:var(--verde-200)"></i><b>200</b><code>#CCE9D0</code></li>
+        <li><i style="background:var(--verde-300)"></i><b>300</b><code>#A2D2AA</code></li>
+        <li><i style="background:var(--verde-400)"></i><b>400</b><code>#64B375</code></li>
+        <li class="oficial"><i style="background:var(--verde-500)"></i><b>500</b><code>#09843B</code></li>
+        <li><i style="background:var(--verde-600)"></i><b>600</b><code>#216B37</code></li>
+        <li><i style="background:var(--verde-700)"></i><b>700</b><code>#19572B</code></li>
+        <li><i style="background:var(--verde-800)"></i><b>800</b><code>#12401F</code></li>
+        <li><i style="background:var(--verde-900)"></i><b>900</b><code>#0D2814</code></li>
+      </ul>
+      <h3>Neutros</h3>
+      <ul class="escala">
+        <li><i style="background:var(--neutro-0)"></i><b>0</b><code>#FFFFFF</code></li>
+        <li><i style="background:var(--neutro-25)"></i><b>25</b><code>#F9FAF9</code></li>
+        <li><i style="background:var(--neutro-50)"></i><b>50</b><code>#F4F6F4</code></li>
+        <li><i style="background:var(--neutro-100)"></i><b>100</b><code>#E9ECEA</code></li>
+        <li><i style="background:var(--neutro-200)"></i><b>200</b><code>#DBDFDC</code></li>
+        <li><i style="background:var(--neutro-300)"></i><b>300</b><code>#C5CAC6</code></li>
+        <li><i style="background:var(--neutro-400)"></i><b>400</b><code>#8D928D</code></li>
+        <li><i style="background:var(--neutro-500)"></i><b>500</b><code>#707771</code></li>
+        <li><i style="background:var(--neutro-600)"></i><b>600</b><code>#565D57</code></li>
+        <li><i style="background:var(--neutro-700)"></i><b>700</b><code>#3E443F</code></li>
+        <li><i style="background:var(--neutro-800)"></i><b>800</b><code>#2A302B</code></li>
+        <li><i style="background:var(--neutro-900)"></i><b>900</b><code>#171C18</code></li>
+      </ul>
+      <h3>Niveles de riesgo: tinte, borde, relleno, icono y texto</h3>
+      <ul class="escala" style="grid-template-columns:repeat(5,1fr)">
+        <li class="nivel-rojo"><i style="background:var(--nivel-fondo)"></i><b>Tinte</b></li>
+        <li class="nivel-rojo"><i style="background:var(--nivel-borde)"></i><b>Borde</b></li>
+        <li class="nivel-rojo"><i style="background:var(--nivel-relleno)"></i><b>Relleno</b></li>
+        <li class="nivel-rojo"><i style="background:var(--nivel-icono)"></i><b>Icono</b></li>
+        <li class="nivel-rojo"><i style="background:var(--nivel-texto)"></i><b>Texto</b></li>
+        <li class="nivel-amarillo"><i style="background:var(--nivel-fondo)"></i></li>
+        <li class="nivel-amarillo"><i style="background:var(--nivel-borde)"></i></li>
+        <li class="nivel-amarillo"><i style="background:var(--nivel-relleno)"></i></li>
+        <li class="nivel-amarillo"><i style="background:var(--nivel-icono)"></i></li>
+        <li class="nivel-amarillo"><i style="background:var(--nivel-texto)"></i></li>
+        <li class="nivel-verde"><i style="background:var(--nivel-fondo)"></i></li>
+        <li class="nivel-verde"><i style="background:var(--nivel-borde)"></i></li>
+        <li class="nivel-verde"><i style="background:var(--nivel-relleno)"></i></li>
+        <li class="nivel-verde"><i style="background:var(--nivel-icono)"></i></li>
+        <li class="nivel-verde"><i style="background:var(--nivel-texto)"></i></li>
+        <li class="nivel-sin_datos"><i style="background:var(--nivel-fondo)"></i></li>
+        <li class="nivel-sin_datos"><i style="background:var(--nivel-borde)"></i></li>
+        <li class="nivel-sin_datos"><i style="background:var(--nivel-relleno)"></i></li>
+        <li class="nivel-sin_datos"><i style="background:var(--nivel-icono)"></i></li>
+        <li class="nivel-sin_datos"><i style="background:var(--nivel-texto)"></i></li>
+      </ul>
+      <div class="fila">
+        <span class="nivel nivel-rojo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-rojo"/></svg>Atención prioritaria</span>
+        <span class="nivel nivel-amarillo"><svg class="icono" aria-hidden="true"><use href="#i-nivel-amarillo"/></svg>Requiere atención</span>
+        <span class="nivel nivel-verde"><svg class="icono" aria-hidden="true"><use href="#i-nivel-verde"/></svg>Bajo / Normal</span>
+        <span class="nivel nivel-sin_datos"><svg class="icono" aria-hidden="true"><use href="#i-nivel-sin_datos"/></svg>Sin datos</span>
+      </div>
+      <p class="nota">Cada nivel lleva su nombre y un icono con forma propia: se distingue sin color.</p>
+    </section>
+
+    <section class="card">
+      <div class="seccion-titulo"><h2>Tipografía</h2><p>Source Sans 3 para todo el trabajo, con cifras tabulares; Cinzel solo para el sello.</p></div>
+      <div class="tipos">
+        <div><small>h1 · 28 / 700</small><span style="font-size:var(--texto-3xl);font-weight:700;line-height:1.2;letter-spacing:-.01em">Mapa de riesgo académico</span></div>
+        <div><small>h2 · 20 / 600</small><span style="font-size:var(--texto-xl);font-weight:600">Estudiantes por revisar</span></div>
+        <div><small>h3 · 18 / 600</small><span style="font-size:var(--texto-lg);font-weight:600">Notas por corte</span></div>
+        <div><small>Cuerpo · 16 / 400</small><span>El puntaje se calcula con las notas, la inasistencia y las reglas vigentes; la aplicación ordena, las personas deciden.</span></div>
+        <div><small>Tabla · 15 tabular</small><span style="font-size:var(--texto-tabla);font-variant-numeric:tabular-nums">0123456789 · 3,45 · 18 %</span></div>
+        <div><small>Etiqueta · 14 / 600</small><span style="font-size:var(--texto-md);font-weight:600">Periodo académico</span></div>
+        <div><small>Ayuda · 13 / 400</small><span class="muted" style="font-size:var(--texto-sm)">Se aceptan los PDF de calificaciones e inasistencia del portal.</span></div>
+        <div><small>Sello · Cinzel</small><span style="font-family:var(--fuente-sello);font-weight:700;font-size:22px;color:var(--firma-verde);text-transform:uppercase">Simón Bolívar</span></div>
+      </div>
+    </section>
+
+    <div class="rejilla-2">
+      <section class="card">
+        <div class="seccion-titulo"><h2>Botones</h2><p>Una sola acción verde por zona; el resto, secundarias o discretas.</p></div>
+        <div class="fila">
+          <button type="button"><svg class="icono" aria-hidden="true"><use href="#i-guardar"/></svg>Guardar cambios</button>
+          <button type="button" class="secondary"><svg class="icono" aria-hidden="true"><use href="#i-cerrar"/></svg>Cancelar</button>
+          <a class="enlace-accion" href="#"><svg class="icono" aria-hidden="true"><use href="#i-importar"/></svg>Importar reportes</a>
+        </div>
+        <div class="fila" style="margin-top:var(--esp-3)">
+          <button type="button" class="danger"><svg class="icono" aria-hidden="true"><use href="#i-eliminar"/></svg>Eliminar</button>
+          <button type="button" disabled aria-busy="true">Guardando…</button>
+          <button type="button" class="secondary boton-fila"><svg class="icono" aria-hidden="true"><use href="#i-editar"/></svg>Editar</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="seccion-titulo"><h2>Campos</h2><p>La etiqueta siempre visible y el error junto al campo.</p></div>
+        <label for="c-correo" style="margin-top:0">Correo institucional</label>
+        <input id="c-correo" type="email" placeholder="nombre@unisimon.edu.co" aria-describedby="c-correo-ayuda">
+        <p class="ayuda" id="c-correo-ayuda">El mismo con el que entras a Aula Extendida.</p>
+        <label for="c-nota">Nota del primer corte</label>
+        <input id="c-nota" type="text" value="6,2" aria-invalid="true" aria-describedby="c-nota-error">
+        <p class="campo-error" id="c-nota-error"><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg>La nota debe estar entre 0,0 y 5,0.</p>
+        <label for="c-codigo">Código (no editable)</label>
+        <input id="c-codigo" type="text" value="P1" disabled>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="seccion-titulo"><h2>Avisos y estados</h2><p>Tinte, borde y tinta de su estado, siempre con icono.</p></div>
+      <div class="rejilla-2">
+        <div>
+          <div class="notice" role="status"><svg class="icono" aria-hidden="true"><use href="#i-guardar"/></svg><div class="notice-cuerpo">Registro guardado correctamente.</div></div>
+          <div class="notice error" role="alert"><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><div class="notice-cuerpo"><strong>No se pudo guardar</strong><p>La nota debe estar entre 0,0 y 5,0.</p></div></div>
+        </div>
+        <div>
+          <div class="notice aviso" role="status"><svg class="icono" aria-hidden="true"><use href="#i-alerta"/></svg><div class="notice-cuerpo"><strong>2 avisos</strong><ul><li>3 estudiantes no tienen correo.</li><li>La columna Exa viene en 0 para todos.</li></ul></div></div>
+          <div class="notice info" role="status"><svg class="icono" aria-hidden="true"><use href="#i-info"/></svg><div class="notice-cuerpo">Importación cancelada. No se guardó nada.</div></div>
+        </div>
+      </div>
+      <div class="fila">
+        <span class="etiqueta">Existente</span><span class="etiqueta etiqueta-nuevo">Nuevo</span><span class="etiqueta etiqueta-vinculado">Se vincula</span><span class="etiqueta etiqueta-nuevo_sin_correo">Nuevo (sin correo)</span>
+      </div>
+    </section>
+
+    <div class="rejilla-2">
+      <section class="card">
+        <div class="seccion-titulo"><h2>Zona de arrastre</h2></div>
+        <label class="zona-arrastre"><svg class="icono zona-icono" aria-hidden="true"><use href="#i-pdf"/></svg><strong>Arrastra aquí los PDF</strong><span>o haz clic para elegirlos · notas, inasistencia o ambos</span><input type="file" accept="application/pdf" multiple></label>
+      </section>
+      <section class="card estado-vacio">
+        <svg class="icono estado-icono" aria-hidden="true"><use href="#i-alerta"/></svg>
+        <p>No se pudo cargar la información. Revisa el aviso de arriba e inténtalo de nuevo.</p>
+        <a class="button" href="#">Reintentar</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">Universidad Simón Bolívar <span aria-hidden="true">·</span> Barranquilla y Cúcuta – Colombia <span aria-hidden="true">·</span> Vigilada Mineducación</footer>
+    </div>
+  </div>
+  <script src="../../riskmap/static/js/lateral.js"></script>
+</body>
+</html>

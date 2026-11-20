@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{# Inicio del administrador: las tablas en cuatro dominios (cuadrícula 2×2). Cada dominio dice en una línea qué
+   guarda y explica el resto en su ayuda «?»; cada tabla lleva su icono y cuántos registros tiene. #}
+{% block banda %}
+<div class="banda-cabeza">
+  <div class="banda-titulo">
+    <h1>Administración</h1>
+    <p class="banda-contexto">Las tablas de la base, agrupadas por lo que guardan. Elige una para consultarla o editarla.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if not conteos %}
+  {% call ui.aviso('aviso', 'No se pudieron contar los registros') %}
+    <p>Las tablas se pueden abrir igual; revisa la conexión con la base de datos.</p>
+  {% endcall %}
+{% endif %}
+<div class="dominios">
+  {% for titulo_grupo, icono_grupo, subtitulo, explicacion, nombres in grupos_tablas %}
+  <section class="card dominio" aria-labelledby="dominio-{{ loop.index }}">
+    <header class="dominio-cabeza">
+      <span class="dominio-icono">{{ ui.icono(icono_grupo) }}</span>
+      <div class="dominio-titulo">
+        <h2 id="dominio-{{ loop.index }}">{{ titulo_grupo }}</h2>
+        <p>{{ subtitulo }}</p>
+      </div>
+      {{ ui.ayuda('ayuda-dominio-' ~ loop.index, titulo_grupo, explicacion) }}
+    </header>
+    <ul class="tablas-lista">
+      {% for tabla in nombres %}
+      {% set nombre, icono_tabla, _ = info_tablas[tabla] %}
+      <li>
+        <a href="{{ url_for('admin.admin_tabla', tabla=tabla) }}" title="{{ info_tablas[tabla][2] }}">
+          <span class="tabla-icono">{{ ui.icono(icono_tabla) }}</span>
+          <span class="tabla-nombre">{{ nombre }}</span>
+          {% if tabla in conteos %}<span class="conteo">{{ conteos[tabla] }}<span class="sr-only"> registros</span></span>{% endif %}
+          {{ ui.icono('siguiente', 'tablas-ir') }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

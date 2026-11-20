@@ -1,0 +1,166 @@
+{
+  "version": 2,
+  "skills": {
+    "branch-review": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/branch-review/SKILL.md",
+      "computedHash": "6cb17f7b21cc9a48b0fc072490de8d11c1999bb364753bf214cea9744db25036"
+    },
+    "clean-code-boy-scout-rule": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/clean-code-boy-scout-rule/SKILL.md",
+      "computedHash": "0557706b1348930564ef4218164b11677eae3e247d849d90056e2ca0740e98d4"
+    },
+    "clean-code-detect-smells": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/clean-code-detect-smells/SKILL.md",
+      "computedHash": "b95909ad5656a5deb730fb43b6572830c990e6f1875d6ab3b36a8b7a2e1f280a"
+    },
+    "fp-error-handling": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/fp-error-handling/SKILL.md",
+      "computedHash": "c240a609a26858c19df6386abf788184f5705781c68f34f309edf820e29b2be2"
+    },
+    "fp-higher-order-functions": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/fp-higher-order-functions/SKILL.md",
+      "computedHash": "11da2d604b1a15fda7575da9439e330709f75af03beea119bdada28beda8d11d"
+    },
+    "fp-pure-functions": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/fp-pure-functions/SKILL.md",
+      "computedHash": "b2cee26a3d5f867141ff442ff09676e2737c0e12c4ec6cd5c936a8b680ef72cb"
+    },
+    "hexagonal-domain-isolation": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/hexagonal-domain-isolation/SKILL.md",
+      "computedHash": "f58e5c2653b6ef4bea4f8da5151b0b1d98c391becfaf614070b8bcd744eaba70"
+    },
+    "hexagonal-ports-adapters": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/hexagonal-ports-adapters/SKILL.md",
+      "computedHash": "7ce60cce78980bc8d41468843260a87b753861e6ae207664baef74c428bd5974"
+    },
+    "mysql": {
+      "source": "planetscale/database-skills",
+      "commit": "f6ed002d03084cb39c01d1d58904d47a36f5322a",
+      "sourceType": "github",
+      "skillPath": "skills/mysql/SKILL.md",
+      "computedHash": "4e83e190ae1dfc5ffde49f1a4154effa7477f21180e15cdd0030aa7b664bc8ab"
+    },
+    "oop-composition-over-inheritance": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/oop-composition-over-inheritance/SKILL.md",
+      "computedHash": "1284ea97a5b310225d5c3a977466d2e7eb56f50b8d8385093c25bf59efef90c8"
+    },
+    "oop-encapsulation": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/oop-encapsulation/SKILL.md",
+      "computedHash": "7d2225a9f8a6933f465fc4ef5c4f0de3640a058425284787bd2742dc322d195d"
+    },
+    "refactor-extract-method": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/refactor-extract-method/SKILL.md",
+      "computedHash": "b4364106014e3d40f317ba220620196f9f9ae9bc3abd28aefe0f49f8f8760aae"
+    },
+    "refactor-rename": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/refactor-rename/SKILL.md",
+      "computedHash": "8fbddb51a28f477020bdfd2e4e16030bba0b5e09e9deca3af362ab8f0a8b59aa"
+    },
+    "refactor-replace-conditional-with-polymorphism": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/refactor-replace-conditional-with-polymorphism/SKILL.md",
+      "computedHash": "2c1e58f96ae00cab677b1976bc5514669883e0156b2f3fa7f79b69fe1f7202dc"
+    },
+    "solid-dependency-inversion": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/solid-dependency-inversion/SKILL.md",
+      "computedHash": "318b628d2eab91b4ff97b7bfc48febf4027355c87d5f3c7e18c4cce0a0bbb087"
+    },
+    "solid-interface-segregation": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/solid-interface-segregation/SKILL.md",
+      "computedHash": "6c71c33e2de2205a0e5cdb88447933039ea579a9130aa1b224ded126d4ac67b5"
+    },
+    "solid-liskov-substitution": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/solid-liskov-substitution/SKILL.md",
+      "computedHash": "023f255a2156f227ba0693714148aa6aae08c2b35560de9fac505358ffd9e6cb"
+    },
+    "solid-open-closed": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/solid-open-closed/SKILL.md",
+      "computedHash": "34912a008be2da4b5ab08c14b6dccab26f8bebcdfbb7f17b4a63259b50090d3d"
+    },
+    "solid-single-responsibility": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/solid-single-responsibility/SKILL.md",
+      "computedHash": "6dc27d95f195c22636ac83434de6de4e7f417a90df2044edd2da850f44afe21c"
+    },
+    "tdd-arrange-act-assert": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/tdd-arrange-act-assert/SKILL.md",
+      "computedHash": "25c6e8417cca7420c69b214950e01c58454b95149c94d788d7058680c9241c88"
+    },
+    "tdd-red-green-refactor": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/tdd-red-green-refactor/SKILL.md",
+      "computedHash": "431cbfcc87b842d24fcffb2a430e1cbae612f765654ddfaa74727d59023bb627"
+    },
+    "tdd-test-first": {
+      "source": "helmedeiros/clean-code-skills",
+      "commit": "b9805c9087b112b28bef9085731f065bb45225f6",
+      "sourceType": "github",
+      "skillPath": "skills/tdd-test-first/SKILL.md",
+      "computedHash": "78e0a0ca1e1048254ce1951e35c52ee3e6c234b91ccb31fbb4c5f582369e8160"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "commit": "2de1134dc4d1cfe112934611ae5803ae17a1bd7e",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "605686282fb6812d8e3f4b1a06c9fb8ba7be4d7395090f41f221a9ba5a3dbe6b"
+    }
+  }
+}

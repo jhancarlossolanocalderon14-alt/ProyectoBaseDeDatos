@@ -347,6 +347,12 @@ class RutasImportacionTests(unittest.TestCase):
         sesion = patch("riskmap.auth.cuenta_actual", side_effect=lambda usuario: usuario)
         sesion.start()
         self.addCleanup(sesion.stop)
+        # El inicio y el módulo de administración consultan cifras a la base: aquí se aíslan.
+        for objetivo, valor in (("riskmap.routes.main.cifras_de_la_cuenta", None),
+                                ("riskmap.routes.admin.contar_registros", {})):
+            parche = patch(objetivo, return_value=valor)
+            parche.start()
+            self.addCleanup(parche.stop)
         self.app = create_app()
         self.app.config.update(TESTING=True, SECRET_KEY="pruebas")
         carpeta = tempfile.TemporaryDirectory()

@@ -16,6 +16,12 @@ class PortalTests(unittest.TestCase):
         sesion = patch("riskmap.auth.cuenta_actual", side_effect=lambda usuario: usuario)
         sesion.start()
         self.addCleanup(sesion.stop)
+        # El inicio y el módulo de administración consultan cifras a la base: aquí se aíslan.
+        for objetivo, valor in (("riskmap.routes.main.cifras_de_la_cuenta", None),
+                                ("riskmap.routes.admin.contar_registros", {})):
+            parche = patch(objetivo, return_value=valor)
+            parche.start()
+            self.addCleanup(parche.stop)
         self.app = create_app()
         self.app.config.update(TESTING=True, SECRET_KEY="pruebas")
         self.client = self.app.test_client()
@@ -34,7 +40,7 @@ class PortalTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn('rel="icon"', html)
         self.assertIn("Universidad Simón Bolívar", html)
-        for path in ("/static/images/logo-universidad.png", "/static/css/main.css"):
+        for path in ("/static/images/logo-universidad.png", "/static/css/tokens.css", "/static/css/componentes.css"):
             with self.client.get(path) as asset:
                 self.assertEqual(asset.status_code, 200)
                 self.assertGreater(len(asset.data), 100)
@@ -115,11 +121,12 @@ class PortalTests(unittest.TestCase):
                 self.assertEqual(self.client.post("/admin/usuario/guardar").status_code, 403)
 
     def test_home_for_all_roles(self):
-        # Cada rol ve en el inicio y en el menú solo los accesos de sus funciones.
+        # Cada rol ve en el inicio y en el menú solo los accesos de sus funciones. Las notas desde Excel
+        # se cargan dentro de cada grupo, así que no tienen acceso propio en el menú.
         accesos = {"/admin": {"administrador"}, "/importar-reportes": {"docente"},
                    "/riesgo": {"docente", "director_programa"},
                    "/riesgo/priorizacion": {"docente", "director_programa"},
-                   "/docente/grupos": {"docente"}, "/docente/calificaciones": {"docente"}}
+                   "/docente/grupos": {"docente"}, "/docente/calificaciones": set()}
         titulos = {"docente": "Espacio del Docente", "director_programa": "Espacio del Director de Programa",
                    "administrador": "Espacio del Administrador"}
         for role, titulo in titulos.items():
@@ -149,6 +156,103 @@ class PortalTests(unittest.TestCase):
                 self.assertEqual(categoria, "error")
                 self.assertIn(mensaje, texto)
         connect.assert_not_called()
+
+    def test_home_shows_period_figures_and_shortcuts_for_each_role(self):
+        cifras = {"periodo": {"id_periodo": 1, "nombre": "2026-2"}, "grupos": 3, "docentes": 2,
+                  "niveles": {"total": 30, "rojo": 4, "amarillo": 4, "verde": 22, "sin_datos": 0},
+                  "ultima": None}
+        esperados = {
+            "administrador": ("Estudiantes monitoreados", "Docentes activos", "Configurar reglas de alerta",
+                              "Gestionar usuarios", "Consultar la bitácora", 'href="/admin/importacion"'),
+            "docente": ("Mis grupos", "13 % de tus estudiantes", "Importar reportes", "Revisar la priorización"),
+            "director_programa": ("Estudiantes analizados", "Requieren atención", "Abrir el mapa de riesgo",
+                                  "Buscar un estudiante"),
+        }
+        with patch("riskmap.routes.main.cifras_de_la_cuenta", return_value=cifras):
+            for rol, textos in esperados.items():
+                with self.subTest(rol=rol):
+                    self.login_as(rol)
+                    html = self.client.get("/").get_data(as_text=True)
+                    self.assertIn("Periodo 2026-2", html)
+                    self.assertIn("Aún no se ha importado ningún reporte.", html)
+                    self.assertIn("banda-bienvenida", html)
+                    for texto in textos:
+                        self.assertIn(texto, html)
+        # Sin base, el inicio se muestra igual con un aviso y los accesos rápidos.
+        self.login_as("docente")
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("No se pudieron calcular las cifras del periodo", html)
+        self.assertIn("Importar reportes", html)
+
+    def test_home_figures_are_scoped_to_each_role(self):
+        from riskmap.services import panel
+        cursor = MagicMock()
+        cursor.fetchone.return_value = {"n": 3}
+        periodo = {"id_periodo": 7, "nombre": "2026-2"}
+        with patch.object(panel.alertas, "listar_periodos", return_value=[periodo]), \
+                patch.object(panel, "_niveles", return_value={"total": 5, "rojo": 1}) as niveles, \
+                patch.object(panel, "_ultima", return_value=None):
+            docente = panel.cifras_inicio(cursor, {"rol": "docente", "id_usuario": 9})
+            niveles.assert_called_with(cursor, 7, id_usuario_docente=9)
+            director = panel.cifras_inicio(cursor, {"rol": "director_programa", "id_usuario": 2, "id_programa": 4})
+            niveles.assert_called_with(cursor, 7, id_programa=4)
+            admin = panel.cifras_inicio(cursor, {"rol": "administrador", "id_usuario": 1})
+            niveles.assert_called_with(cursor, 7)
+        self.assertEqual(docente["grupos"], 3)
+        self.assertNotIn("grupos", director)
+        self.assertEqual(admin["docentes"], 3)
+
+    def test_admin_home_groups_tables_by_domain_with_counts(self):
+        self.login_as("administrador")
+        with patch("riskmap.routes.admin.contar_registros", return_value={"usuario": 4, "importacion": 0}):
+            html = self.client.get("/admin").get_data(as_text=True)
+        for texto in ("Catálogo académico", "Cuentas", "Reglas de alerta", "Datos importados",
+                      "Usuarios", "Bitácora de importaciones", "Programas académicos", 'role="tooltip"'):
+            self.assertIn(texto, html)
+        self.assertIn('<span class="conteo">4<span class="sr-only"> registros</span></span>', html)
+
+    @patch("riskmap.routes.admin.obtener_campos")
+    @patch("riskmap.database.conectar")
+    def test_admin_tables_use_human_names_and_side_panel(self, connect, fields):
+        self.login_as("administrador")
+        cursor = connect.return_value.cursor.return_value
+        fields.return_value = ([
+            {"name": "id_regla", "auto": True, "required": False, "input_type": "number", "options": None},
+            {"name": "indicador", "auto": False, "required": True, "input_type": None,
+             "options": [("inasistencia", "Inasistencia")], "etiquetas": {"inasistencia": "Inasistencia"}},
+            {"name": "valor_minimo", "auto": False, "required": True, "input_type": "number", "options": None},
+            {"name": "puntos", "auto": False, "required": True, "input_type": "number", "options": None},
+        ], "id_regla")
+        cursor.fetchall.return_value = [{"id_regla": 1, "indicador": "inasistencia", "valor_minimo": 20, "puntos": 30}]
+        html = self.client.get("/admin/regla_alerta").get_data(as_text=True)
+        for texto in ("<h1>Reglas de alerta</h1>", "Valor mínimo", "Nuevo registro", 'class="panel-lateral"',
+                      'class="puntos nivel-rojo">30 pts', "etiqueta-indicador indicador-inasistencia", "js/panel.js"):
+            self.assertIn(texto, html)
+        self.assertNotIn("valor_minimo</th>", html)
+        self.assertNotIn(" open data-abrir", html)
+        self.assertIn(" open data-abrir", self.client.get("/admin/regla_alerta?nuevo=1").get_data(as_text=True))
+        # Usuarios: avatar, insignia de rol y sin la columna de la contraseña.
+        fields.return_value = ([
+            {"name": "id_usuario", "auto": True, "required": False, "input_type": "number", "options": None},
+            {"name": "nombre", "auto": False, "required": True, "input_type": None, "options": None},
+            {"name": "correo", "auto": False, "required": True, "input_type": None, "options": None},
+            {"name": "rol", "auto": False, "required": True, "input_type": None, "options": None},
+            {"name": "clave", "auto": False, "required": False, "input_type": "password", "options": None},
+        ], "id_usuario")
+        cursor.fetchall.return_value = [{"id_usuario": 2, "nombre": "Ana Pérez", "correo": "ana@usb.test",
+                                         "rol": "director_programa", "password_hash": "x"}]
+        html = self.client.get("/admin/usuario").get_data(as_text=True)
+        for texto in ('class="avatar" aria-hidden="true">AP<', "insignia-rol rol-director_programa",
+                      "Director de Programa", "ana@usb.test", "Contraseña inicial"):
+            self.assertIn(texto, html)
+        self.assertNotIn("••••••", html)
+        # Bitácora vacía: estado vacío que explica cuándo se llena.
+        fields.return_value = ([{"name": "id_importacion", "auto": True, "required": False, "input_type": "number",
+                                 "options": None}], "id_importacion")
+        cursor.fetchall.return_value = []
+        html = self.client.get("/admin/importacion").get_data(as_text=True)
+        self.assertIn("Aún no hay importaciones registradas", html)
+        self.assertNotIn("Nuevo registro", html)
 
     @patch("riskmap.routes.admin.quitar_docente")
     @patch("riskmap.routes.admin.asegurar_docente")

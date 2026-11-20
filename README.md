@@ -33,6 +33,7 @@ Programa → Semestre → Asignatura → Estudiante, con una cola de priorizaci�
 ```text
 app.py                  Punto de entrada (python app.py)
 requirements.txt        Dependencias de todo el proyecto
+DESIGN.md · PRODUCT.md  Sistema visual y contexto del producto (los leen las skills de diseño)
 riskmap/                Paquete de la aplicación Flask
 ├── __init__.py         create_app: configuración y registro de módulos
 ├── config.py           Conexión a MySQL (variables DB_*)
@@ -56,8 +57,11 @@ riskmap/                Paquete de la aplicación Flask
 │   ├── inasistencias.py   Faltas por semana y % de inasistencia (PDF o Excel)
 │   └── schema.py          Metadatos de los formularios CRUD
 ├── routes/             auth · main · admin · docente · importacion · riesgo
-├── templates/          Plantillas Jinja
-└── static/             CSS y logo
+├── templates/          Plantillas Jinja (_ui.html: iconos, migas y avisos compartidos)
+└── static/
+    ├── css/            Sistema de diseño v2 en capas: tokens · base · componentes · pantallas
+    ├── fonts/          Source Sans 3 y Cinzel (la app funciona sin internet)
+    └── images/         Logo institucional y trama del inicio de sesión
 database/
 ├── uni_alert.sql       Creación de la base, versión 7: 17 tablas, 5 vistas y 3 triggers (modelo abajo)
 └── datos_demo.sql      Datos ficticios para probar (cuentas demo con contraseña Demo2026*)
@@ -65,10 +69,19 @@ scripts/                Herramientas de consola
 ├── migrar_esquema.py        Pasa una base de la versión anterior a la 7 sin perder datos
 ├── pdf_calificaciones.py    PDF de notas → Excel
 ├── pdf_inasistencia.py      PDF de inasistencia → Excel por semanas
-└── cargar_inasistencias.py  Excel por semanas → tabla inasistencia
+├── cargar_inasistencias.py  Excel por semanas → tabla inasistencia
+└── generar_trama_acceso.py  Dibuja la trama del inicio de sesión y sus destellos
 tests/                  Pruebas automáticas (sin tocar MySQL)
-docs/                   Enunciado del proyecto
+docs/
+├── enunciado-proyecto-integrador.pdf   Enunciado del proyecto
+└── sistema-de-diseno/
+    ├── MASTER.md            Sistema de diseño: color, tipografía, componentes y reglas
+    ├── pantallas/acceso.md  Reglas propias del inicio de sesión
+    └── vista-previa.html    Guía viva de componentes (doble clic; usa las hojas de la app)
 datos/                  Reportes reales (ignorado por git, no se sube)
+instance/               Clave de sesión, importaciones en curso y respaldos (ignorado por git)
+.agents/ · .claude/     Skills de IA instaladas (se reinstalan con skills-lock.json)
+.impeccable/            Configuración y fichas de pantalla de la skill de diseño impeccable
 ```
 
 ## Modelo de datos
@@ -311,7 +324,8 @@ administrador, para no quedarse sin acceso.
    python scripts\pdf_calificaciones.py "datos\Detalle Calificaciones.pdf"
    ```
 
-2. En **Cargar notas desde Excel**, elige el grupo y sube ese archivo. Así se interpreta:
+2. En **Mis grupos**, abre el grupo, pulsa **Cargar notas desde Excel** y sube ese archivo. Así se
+   interpreta:
    - **P1**, **P2** y **Exa** se guardan como los cortes 1, 2 y 3: una fila por corte en
      `calificacion`.
    - Una celda vacía conserva la nota anterior.

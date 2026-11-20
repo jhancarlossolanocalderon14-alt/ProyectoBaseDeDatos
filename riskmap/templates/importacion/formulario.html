@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import aviso %}
 {% import "_ui.html" as ui %}
 {% block banda %}
 {{ ui.migas([(url_for('docente.grupos'), 'Mis grupos'), (None, 'Importar reportes')]) }}
@@ -15,19 +16,18 @@
 
 {% block contenido %}
 {% if esquema_anterior %}
-  <div class="notice error" role="alert">
-    <strong>Falta actualizar la base de datos.</strong>
+  {% call aviso('error', 'Falta actualizar la base de datos.') %}
     <p>{{ mensaje_esquema }}</p>
     <p>En phpMyAdmin: base <code>uni_alert</code> → pestaña <strong>Importar</strong> → elige el archivo → <strong>Importar</strong>.
       Conserva las cuentas y el catálogo (programas, asignaturas, grupos).</p>
-  </div>
+  {% endcall %}
 {% endif %}
 {% if not grupos or not programas %}
-  <div class="notice error" role="alert">
+  {% call aviso('error') %}
     <strong>Todavía no puedes importar: {% if not grupos and not programas %}no hay grupos ni programas{% elif not grupos %}no hay grupos{% else %}no hay programas{% endif %} registrados.</strong>
     <p>Solo puedes importar en los grupos que tienes asignados. Pide al administrador que cree tus grupos
       (asignatura, periodo y tu nombre como docente) y que haya al menos un programa registrado.</p>
-  </div>
+  {% endcall %}
 {% endif %}
 <div class="dos-columnas">
   <section class="card">

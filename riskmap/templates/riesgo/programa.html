@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import aviso %}
 {% import "riesgo/_macros.html" as r %}
 {% from "_ui.html" import icono %}
 {% block banda %}
@@ -29,12 +30,12 @@
 
 {% block contenido %}
 {% if not ctx.programa or not ctx.periodo %}
-  <p class="notice">{% if usuario.rol == 'docente' %}Todavía no hay {{ 'grupos tuyos' if not ctx.programa else 'periodos' }} registrados. El
+  {% call aviso('info') %}{% if usuario.rol == 'docente' %}Todavía no hay {{ 'grupos tuyos' if not ctx.programa else 'periodos' }} registrados. El
     administrador debe crear tus grupos; luego importa sus reportes.{% else %}Todavía no hay {{ 'programas' if not ctx.programa else 'periodos' }}
-    registrados. El administrador debe crear el catálogo y los docentes importar los reportes de sus grupos.{% endif %}</p>
+    registrados. El administrador debe crear el catálogo y los docentes importar los reportes de sus grupos.{% endif %}{% endcall %}
 {% elif not ctx.evaluadas %}
-  <p class="notice">Este programa no tiene matrículas en el periodo. Los estudiantes aparecen cuando se importan
-    los reportes de notas o de inasistencia de sus grupos.</p>
+  {% call aviso('info') %}Este programa no tiene matrículas en el periodo. Los estudiantes aparecen cuando se importan
+    los reportes de notas o de inasistencia de sus grupos.{% endcall %}
 {% else %}
 <section class="card">
   <div class="card-cabeza">

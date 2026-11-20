@@ -1,0 +1,73 @@
+/* Mapas de Riesgo USB · Base: fuentes, reinicio, tipografía, enlaces y movimiento global.
+   Solo usa tokens semánticos de tokens.css. Las fuentes van en el proyecto: la aplicación funciona sin internet. */
+
+@layer base {
+  /* Source Sans 3 (variable, 200 a 900): todo el trabajo, con cifras tabulares en tablas y cifras. */
+  @font-face {
+    font-family: "Source Sans 3";
+    src: url("../fonts/source-sans-3-latin.woff2") format("woff2");
+    font-weight: 200 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  /* Capitales romanas, solo para el nombre de la universidad en la firma. */
+  @font-face {
+    font-family: "Cinzel";
+    src: url("../fonts/cinzel-latin.woff2") format("woff2");
+    font-weight: 400 900;
+    font-display: swap;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--neutro-300) var(--color-lienzo); }
+  html:has(.cabecera) { scroll-padding-top: calc(var(--cabecera-alto) + var(--esp-4)); }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--color-lienzo);
+    color: var(--color-texto);
+    font: var(--peso-normal) var(--texto-base) / var(--interlineado-cuerpo) var(--fuente-texto);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--verde-200); color: var(--verde-900); }
+  input, select, textarea { caret-color: var(--color-texto); accent-color: var(--color-marca); }
+
+  a { color: var(--color-enlace); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--color-enlace-hover); }
+  :focus-visible { outline: var(--borde-foco) solid var(--color-foco); outline-offset: 2px; }
+
+  h1, h2, h3 { color: var(--color-texto); text-wrap: balance; }
+  h1 { margin: 0 0 var(--esp-3); font-size: var(--texto-3xl); font-weight: var(--peso-fuerte); line-height: var(--interlineado-titulo); letter-spacing: var(--tracking-titulo); }
+  h2 { margin: 0 0 var(--esp-2); font-size: var(--texto-xl); font-weight: var(--peso-medio); line-height: 1.3; }
+  h3 { margin: var(--esp-5) 0 6px; font-size: var(--texto-lg); font-weight: var(--peso-medio); line-height: var(--interlineado-ajustado); }
+  p { line-height: 1.6; text-wrap: pretty; }
+  .muted, small { color: var(--color-texto-secundario); }
+  code { padding: 1px 5px; border-radius: var(--radio-sm); background: var(--color-superficie-hundida); font-size: .92em; }
+
+  /* Iconos de trazo (24 x 24) que heredan el color del texto. */
+  .icono { flex: none; width: var(--icono-md); height: var(--icono-md); fill: none; stroke: currentColor; stroke-width: var(--icono-trazo); stroke-linecap: round; stroke-linejoin: round; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ---------- Movimiento entre páginas ----------
+   Un solo momento al navegar: la cabecera y la barra lateral quedan quietas, la pestaña activa se desliza a la sección nueva
+   y la página entra subiendo 8 px. Sin soporte, la página simplemente cambia.
+   (Fuera de las capas: son reglas del documento, no de componentes.) */
+@view-transition { navigation: auto; }
+::view-transition-old(cabecera) { display: none; }
+::view-transition-new(cabecera) { animation: none; }
+::view-transition-old(lateral) { display: none; }
+::view-transition-new(lateral) { animation: none; }
+::view-transition-group(menu-indicador) { animation-duration: var(--duracion-indicador); animation-timing-function: var(--curva-elastica); }
+::view-transition-old(root) { animation: vt-salir var(--duracion-rapida) ease-out both; }
+::view-transition-new(root) { animation: vt-entrar var(--duracion-lenta) var(--curva-entrada) both; }
+@keyframes vt-salir { to { opacity: 0; } }
+@keyframes vt-entrar { from { opacity: 0; translate: 0 8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

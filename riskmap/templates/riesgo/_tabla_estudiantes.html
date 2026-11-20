@@ -1,6 +1,7 @@
 {# Estudiantes de una asignatura o grupo, ya ordenados por prioridad.
    Variables: matriculas (evaluadas) y enlace_ficha (True para Director y docente). #}
 {% import "riesgo/_macros.html" as r %}
+{% import "_ui.html" as ui %}
 <div class="tablewrap">
   <table class="tabla-casos">
     <thead>
@@ -25,7 +26,8 @@
         <td class="motivos">{{ r.motivos(m.detalle) }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="11" class="vacio">No hay estudiantes matriculados.</td></tr>
+      <tr><td colspan="11" class="vacio">{% call ui.estado_vacio('estudiante', 'Aún no hay estudiantes matriculados') %}
+        <p>Se agregan al importar los reportes PDF de notas e inasistencia del grupo.</p>{% endcall %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

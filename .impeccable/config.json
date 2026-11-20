@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/sistema-de-diseno/vista-previa.html"
+        ],
+        "createdAt": "2026-11-19T20:36:51.693Z",
+        "reason": "Claude: falso positivo; .encabezado es una banda a todo el ancho y su texto queda separado 24 px por el relleno de la columna interior y 20/24 px arriba y abajo, verificado en capturas de Chrome a 1440 y 390 px"
+      }
+    ]
+  }
+}

@@ -41,14 +41,14 @@ Una vista consolidada del programa (programa → semestre → asignatura → est
 
 ## Brand Commitments
 
-- Nombre del proyecto: **ALERTAS DE RIESGO USB**, en mayúsculas, junto a la firma de la universidad en la cabecera del inicio de sesión, a la manera de "AULA EXTENDIDA" (decisión del usuario, 2026-11-16; reemplaza a UniAlert). Desde el mismo día, la cabecera fija de todas las pantallas lleva también la firma doble (universidad | ALERTAS DE RIESGO USB con la franja de niveles), tomada de un banner institucional que dio el usuario. Los nombres técnicos se quedan: paquete `riskmap`, base de datos `uni_alert`, repositorio riskMapUSB.
+- Nombre del proyecto: **MAPAS DE RIESGO USB** (decisión del usuario, 2026-11-19; reemplaza a ALERTAS DE RIESGO USB). Antes: **ALERTAS DE RIESGO USB**, en mayúsculas, junto a la firma de la universidad en la cabecera del inicio de sesión, a la manera de "AULA EXTENDIDA" (decisión del usuario, 2026-11-16; reemplaza a UniAlert). Desde el mismo día, la cabecera fija de todas las pantallas lleva también la firma doble (universidad | nombre del proyecto con la franja de niveles), tomada de un banner institucional que dio el usuario. Los nombres técnicos se quedan: paquete `riskmap`, base de datos `uni_alert`, repositorio riskMapUSB.
 - Logo: `riskmap/static/images/logo-universidad.png` (U con la firma "Simón Bolívar", verde).
 - Verde institucional tomado del logo.
 - Debe sentirse de la misma familia que las otras plataformas de la universidad (Aula Extendida, Portal Universitario) y nombrar la sede Cúcuta.
 
 ## Evidence on Hand
 
-- Enunciado: `docs/Proyecto Integrador BD - Estructuras.pdf`.
+- Enunciado: `docs/enunciado-proyecto-integrador.pdf`.
 - Catálogo ficticio: `database/datos_demo.sql`.
 - No hay fotografías propias de la sede ni permiso para reutilizar las de la universidad; no se deben inventar ni copiar.
 

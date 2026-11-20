@@ -1,95 +1,198 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui %}
+{# Una tabla del administrador: listado con los nombres de columna para la persona y, en un panel lateral,
+   el formulario para crear o editar. Algunas tablas tienen celdas propias (usuarios, reglas, niveles y
+   la bitácora); las demás muestran cada columna tal cual. #}
+{% set puede_crear = 'crear' in permisos %}
+{% set acciones_fila = 'actualizar' in permisos or 'eliminar' in permisos %}
+{% set con_panel = registro is not none or puede_crear %}
+{% set volver = url_for('admin.admin_tabla', tabla=tabla) %}
+{# Columnas del listado: la contraseña nunca y, en usuarios, el correo va debajo del nombre. #}
+{% set ocultas = ['clave', 'correo'] if tabla == 'usuario' else ['clave'] %}
+{% set columnas = campos | rejectattr('name', 'in', ocultas) | list %}
+{% set ICONOS_INDICADOR = {'calificacion': 'calificacion', 'inasistencia': 'inasistencia', 'tendencia': 'tendencia'} %}
+
+{# Columnas de números propios (no claves ni referencias): alineadas a la derecha. #}
+{% macro clase_num(campo) %}{% if campo.input_type == 'number' and not campo.etiquetas and campo.name != pk %} class="num"{% endif %}{% endmacro %}
+
+{% macro etiqueta(campo) -%}
+{{ 'ID' if campo.name == pk and campo.auto else etiquetas_columnas.get(campo.name, campo.name.replace('_', ' ') | capitalize) }}
+{%- endmacro %}
+
+{% macro referencia(campo, valor) -%}
+{%- if campo.etiquetas and valor in campo.etiquetas %}<span title="ID {{ valor }}">{{ campo.etiquetas[valor] }}</span>
+{%- elif valor is none %}<span class="muted">—</span>
+{%- else %}{{ valor | fecha }}{% endif -%}
+{%- endmacro %}
+
+{% macro celda(campo, fila) -%}
+{%- set valor = fila[campo.name] -%}
+{%- if tabla == 'usuario' and campo.name == 'nombre' -%}
+  <span class="persona">{{ ui.avatar(valor) }}<span class="persona-datos"><strong>{{ valor }}</strong><small>{{ fila.correo }}</small></span></span>
+{%- elif campo.name == 'rol' and tabla in ('usuario', 'docente') -%}
+  <span class="insignia-rol rol-{{ valor }}">{{ roles.get(valor, valor) }}</span>
+{%- elif tabla == 'regla_alerta' and campo.name == 'puntos' -%}
+  <span class="puntos nivel-{{ 'verde' if valor == 0 else ('amarillo' if valor < 20 else 'rojo') }}">{{ valor }} pts</span>
+{%- elif tabla == 'regla_alerta' and campo.name == 'indicador' -%}
+  <span class="etiqueta-indicador indicador-{{ valor }}">{{ ui.icono(ICONOS_INDICADOR.get(valor, 'indicador')) }}{{ campo.etiquetas[valor] if campo.etiquetas and valor in campo.etiquetas else valor }}</span>
+{%- elif tabla == 'nivel_riesgo' and campo.name == 'codigo' -%}
+  <span class="nivel nivel-{{ valor }}">{{ ui.icono('nivel-' ~ valor) }}{{ valor | capitalize }}</span>
+{%- else -%}
+  {{ referencia(campo, valor) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro acciones(fila) -%}
+<div class="actions">
+  {% if 'actualizar' in permisos %}<a class="button secondary boton-fila" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">{{ ui.icono('editar') }}Editar</a>{% endif %}
+  {% if 'eliminar' in permisos %}
+  <form class="inline" method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}" onsubmit="return confirm('¿Eliminar este registro de {{ nombre_tabla | lower }}?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="accion" value="eliminar">
+    <input type="hidden" name="pk_value" value="{{ fila[pk] }}">
+    <button class="danger boton-fila">{{ ui.icono('eliminar') }}Eliminar</button>
+  </form>
+  {% endif %}
+</div>
+{%- endmacro %}
+
 {% block banda %}
-{{ ui.migas([(url_for('admin.admin_inicio'), 'Administración'), (None, tabla)]) }}
+{{ ui.migas([(url_for('admin.admin_inicio'), 'Administración'), (None, nombre_tabla)]) }}
 <div class="banda-cabeza">
   <div class="banda-titulo">
-    <h1>Administrar: {{ tabla }}</h1>
-    <p class="banda-contexto">{{ aviso or 'Los campos de clave primaria automática y las fechas se generan al guardar.' }}</p>
+    <h1>{{ nombre_tabla }}</h1>
+    <p class="banda-contexto">{{ aviso or descripcion }}</p>
   </div>
+  {% if puede_crear %}
+  <div class="banda-acciones">
+    <a class="button" href="{{ url_for('admin.admin_tabla', tabla=tabla, nuevo=1) }}" data-abrir-panel>{{ ui.icono('mas') }}Nuevo registro</a>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}
 
 {% block contenido %}
-{% set acciones_fila = 'actualizar' in permisos or 'eliminar' in permisos %}
-{% if (registro and 'actualizar' in permisos) or (not registro and 'crear' in permisos) %}
-<section class="card{{ ' card-editando' if registro }}">
-  <div class="card-cabeza"><h2>{{ 'Editar registro' if registro else 'Crear registro' }}</h2></div>
-  <form method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}">
+<section class="card">
+  <div class="card-cabeza">
+    <h2>Registros</h2>
+    <p class="muted">{{ filas | length }} en total{% if filas | length == 500 %} (se muestran los 500 más recientes){% endif %}</p>
+  </div>
+  {% if not filas %}
+    {% if tabla == 'importacion' %}
+      {% call ui.estado_vacio('bitacora', 'Aún no hay importaciones registradas') %}
+        <p>La bitácora se llena sola: cada vez que un docente confirma la importación de los reportes PDF de un grupo,
+          aquí queda quién lo hizo, cuándo y cuántos datos se guardaron.</p>
+      {% endcall %}
+    {% else %}
+      {% call ui.estado_vacio(icono_tabla, 'Aún no hay ' ~ (nombre_tabla | lower)) %}
+        {% if puede_crear %}
+        <p>Crea el primero con «Nuevo registro».</p>
+        <a class="button" href="{{ url_for('admin.admin_tabla', tabla=tabla, nuevo=1) }}" data-abrir-panel>{{ ui.icono('mas') }}Nuevo registro</a>
+        {% else %}
+        <p>{{ descripcion }}</p>
+        {% endif %}
+      {% endcall %}
+    {% endif %}
+  {% elif tabla == 'importacion' %}
+    {# Bitácora: los datos relacionados van juntos en una celda de dos líneas; así cabe sin desplazarse. #}
+    {% set campo = campos | selectattr('name', 'in', ['id_grupo', 'id_usuario']) | list %}
+    {% set grupo_campo = campo | selectattr('name', 'equalto', 'id_grupo') | first %}
+    {% set usuario_campo = campo | selectattr('name', 'equalto', 'id_usuario') | first %}
+    <div class="tablewrap">
+      <table class="tabla-bitacora">
+        <thead>
+          <tr><th scope="col">Fecha</th><th scope="col">Grupo</th><th scope="col">Importado por</th><th scope="col">Archivos</th>
+            <th scope="col" class="num">Estudiantes</th><th scope="col" class="num">Datos guardados</th></tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+          <tr>
+            <td><span class="celda-doble"><strong>{{ fila.importado_en | fecha(false) }}</strong><small>{{ fila.importado_en.strftime('%H:%M') if fila.importado_en.strftime is defined else '' }}</small></span></td>
+            <td>{{ referencia(grupo_campo, fila.id_grupo) }}</td>
+            <td>{{ referencia(usuario_campo, fila.id_usuario) }}</td>
+            <td><span class="celda-doble archivos">
+              <span class="archivo">{{ ui.icono('pdf') }}<span><small>Notas</small> {{ fila.archivo_notas or '—' }}</span></span>
+              <span class="archivo">{{ ui.icono('pdf') }}<span><small>Inasistencia</small> {{ fila.archivo_inasistencia or '—' }}</span></span>
+            </span></td>
+            <td class="num"><span class="celda-doble"><span>{{ fila.estudiantes_nuevos }} <small>nuevos</small></span><span>{{ fila.estudiantes_vinculados }} <small>vinculados</small></span></span></td>
+            <td class="num"><span class="celda-doble"><span>{{ fila.notas_guardadas }} <small>notas</small></span><span>{{ fila.semanas_guardadas }} <small>semanas</small></span></span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="tablewrap">
+      <table class="tabla-admin tabla-{{ tabla }}">
+        <thead>
+          <tr>
+            {% for c in columnas %}<th scope="col"{{ clase_num(c) }}>{{ etiqueta(c) if not (tabla == 'usuario' and c.name == 'nombre') else 'Usuario' }}</th>{% endfor %}
+            {% if acciones_fila %}<th scope="col"><span class="sr-only">Acciones</span></th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for fila in filas %}
+          <tr{% if registro and fila[pk]|string == registro[pk]|string %} class="fila-editando"{% endif %}>
+            {% for c in columnas %}<td{% if c.name == pk and c.auto %} class="col-id"{% else %}{{ clase_num(c) }}{% endif %}>{{ celda(c, fila) }}</td>{% endfor %}
+            {% if acciones_fila %}<td class="col-acciones">{{ acciones(fila) }}</td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+
+{% if con_panel %}
+{# Panel lateral con el formulario. Se abre con «Nuevo registro» (sin recargar) o al editar; sin JavaScript
+   la página llega con el panel ya abierto (?nuevo o ?editar) y «Cerrar» vuelve al listado. #}
+<dialog class="panel-lateral" id="panel-registro" aria-labelledby="panel-titulo" data-volver="{{ volver }}"
+  {%- if registro %} data-editando{% endif %}{% if abrir_panel %} open data-abrir{% endif %}>
+  <form class="panel-formulario" method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="accion" value="{{ 'actualizar' if registro else 'crear' }}">
-    {% if registro %}
-      <input type="hidden" name="pk_value" value="{{ registro[pk] }}">
-    {% endif %}
-    <div class="grid">
+    {% if registro %}<input type="hidden" name="pk_value" value="{{ registro[pk] }}">{% endif %}
+    <header class="panel-cabeza">
+      <div>
+        <h2 id="panel-titulo">{{ 'Editar registro' if registro else 'Nuevo registro' }}</h2>
+        <p>{{ nombre_tabla }}{% if registro %} · ID {{ registro[pk] }}{% endif %}</p>
+      </div>
+      <a class="panel-cerrar" href="{{ volver }}" data-cerrar-panel aria-label="Cerrar el panel">{{ ui.icono('cerrar') }}</a>
+    </header>
+    <div class="panel-cuerpo">
       {% for campo in campos %}
         {% if not campo.auto %}
         {% set bloqueado = editables is not none and campo.name not in editables %}
-        <div>
-          <label for="campo-{{ campo.name }}">{{ campo.name }}{% if campo.required %} *{% endif %}</label>
+        {% set es_clave = campo.name == 'clave' %}
+        <div class="panel-campo">
+          <label for="campo-{{ campo.name }}">{{ ('Nueva contraseña' if registro else 'Contraseña inicial') if es_clave else etiqueta(campo) }}{% if campo.required or (es_clave and not registro) %} <span class="obligatorio" aria-hidden="true">*</span>{% endif %}</label>
           {% if campo.options is not none %}
             <select id="campo-{{ campo.name }}" name="{{ campo.name }}" {% if campo.required %}required{% endif %}{% if bloqueado %} disabled{% endif %}>
-              <option value="">{{ 'Selecciona…' if not campo.required else 'Selecciona un valor' }}</option>
+              <option value="">{{ 'Ninguno' if not campo.required else 'Selecciona una opción' }}</option>
               {% for value, label in campo.options %}
-                <option value="{{ value }}" {% if registro and registro[campo.name]|string == value|string %}selected{% endif %}>{{ label }}</option>
+                <option value="{{ value }}" {% if registro and registro[campo.name]|string == value|string %}selected{% endif %}>{{ roles.get(label, label) if campo.name == 'rol' else label }}</option>
               {% endfor %}
             </select>
           {% else %}
             <input id="campo-{{ campo.name }}" name="{{ campo.name }}"
               value="{{ registro[campo.name] if registro and registro[campo.name] is not none else '' }}"
-              {% if campo.required %}required{% endif %}{% if bloqueado %} disabled{% endif %}
+              {% if campo.required or (es_clave and not registro) %}required{% endif %}{% if bloqueado %} disabled{% endif %}
               {% if campo.input_type %}type="{{ campo.input_type }}"{% endif %}
               {% if campo.input_type == 'number' %}step="any"{% endif %}
-              {% if campo.name == 'clave' %}autocomplete="new-password" placeholder="{{ 'Dejar vacía para conservarla' if registro else 'Contraseña inicial' }}"{% endif %}>
+              {% if es_clave %}autocomplete="new-password"{% if registro %} aria-describedby="ayuda-clave"{% endif %}{% endif %}>
+            {% if es_clave and registro %}<p class="campo-ayuda" id="ayuda-clave">Déjala vacía para conservar la contraseña actual.</p>{% endif %}
           {% endif %}
         </div>
         {% endif %}
       {% endfor %}
+      <p class="campo-ayuda panel-nota"><span aria-hidden="true">*</span> Obligatorio. El ID y las fechas se generan al guardar.</p>
     </div>
-    <div class="actions formulario-acciones">
+    <footer class="panel-pie">
       <button type="submit">{{ ui.icono('guardar' if registro else 'mas') }}{{ 'Guardar cambios' if registro else 'Crear registro' }}</button>
-      {% if registro %}<a class="button secondary" href="{{ url_for('admin.admin_tabla', tabla=tabla) }}">{{ ui.icono('cerrar') }}Cancelar</a>{% endif %}
-    </div>
+      <a class="button secondary" href="{{ volver }}" data-cerrar-panel>Cancelar</a>
+    </footer>
   </form>
-</section>
+</dialog>
 {% endif %}
-<section class="card">
-  <div class="card-cabeza"><h2>Registros</h2><p class="muted">{{ filas | length }} en total</p></div>
-  <div class="tablewrap">
-    <table>
-      <thead>
-        <tr>
-          {% for c in campos %}{% if c.name != 'password_hash' %}<th scope="col">{{ c.name }}</th>{% endif %}{% endfor %}
-          {% if acciones_fila %}<th scope="col">Acciones</th>{% endif %}
-        </tr>
-      </thead>
-      <tbody>
-        {% for fila in filas %}
-        <tr{% if registro and fila[pk]|string == registro[pk]|string %} class="fila-editando"{% endif %}>
-          {% for c in campos %}
-            {% if c.name != 'password_hash' %}<td>{% if c.name == 'clave' %}••••••{% elif c.etiquetas and fila[c.name] in c.etiquetas %}{{ c.etiquetas[fila[c.name]] }} <small class="muted">(id {{ fila[c.name] }})</small>{% else %}{{ fila[c.name] }}{% endif %}</td>{% endif %}
-          {% endfor %}
-          {% if acciones_fila %}
-          <td>
-            <div class="actions">
-              {% if 'actualizar' in permisos %}<a class="button secondary boton-fila" href="{{ url_for('admin.admin_tabla', tabla=tabla, editar=fila[pk]) }}">{{ ui.icono('editar') }}Editar</a>{% endif %}
-              {% if 'eliminar' in permisos %}
-              <form class="inline" method="post" action="{{ url_for('admin.guardar_registro', tabla=tabla) }}" onsubmit="return confirm('¿Eliminar este registro?')">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="accion" value="eliminar">
-                <input type="hidden" name="pk_value" value="{{ fila[pk] }}">
-                <button class="danger boton-fila">{{ ui.icono('eliminar') }}Eliminar</button>
-              </form>
-              {% endif %}
-            </div>
-          </td>
-          {% endif %}
-        </tr>
-        {% else %}
-          <tr><td colspan="{{ campos|length + (1 if acciones_fila else 0) }}" class="vacio">No hay registros.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
 {% endblock %}
+{% block scripts %}{% if con_panel %}<script src="{{ url_for('static', filename='js/panel.js') }}" defer></script>{% endif %}{% endblock %}

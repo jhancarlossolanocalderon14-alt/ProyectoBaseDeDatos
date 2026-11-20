@@ -32,7 +32,9 @@
           <td class="num sec">{{ r.valor(e.promedio) }}</td><td class="num sec">{{ r.valor(e.inasistencia, ' %') }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="9" class="vacio">No hay estudiantes con matrículas en este programa y periodo.</td></tr>
+        <tr><td colspan="9" class="vacio">{% call ui.estado_vacio('priorizacion', 'Aún no hay estudiantes para priorizar') %}
+          <p>Este programa no tiene matrículas en el periodo elegido. Aparecerán aquí, del mayor riesgo al menor,
+            cuando se importen los reportes de sus grupos.</p>{% endcall %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -5,6 +5,8 @@ import secrets
 from flask import Flask, session
 from .constants import ETIQUETAS_ROL, NOTA_MAXIMA, NOTA_MINIMA
 
+MESES = ("ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic.")
+
 
 def clave_secreta(app):
     """FLASK_SECRET_KEY si existe; si no, una clave generada una vez y guardada en instance/.
@@ -56,6 +58,14 @@ def create_app():
     app.register_blueprint(riesgo_bp)
     app.cli.add_command(crear_admin)
     app.cli.add_command(sincronizar_docentes)
+
+    @app.template_filter("fecha")
+    def fecha(valor, con_hora=True):
+        """«19 nov. 2026, 14:03» (o sin la hora); el valor tal cual si no es una fecha."""
+        if not hasattr(valor, "strftime"):
+            return valor
+        texto = f"{valor.day} {MESES[valor.month - 1]} {valor.year}"
+        return f"{texto}, {valor:%H:%M}" if con_hora and hasattr(valor, "hour") else texto
 
     @app.context_processor
     def contexto_plantillas():

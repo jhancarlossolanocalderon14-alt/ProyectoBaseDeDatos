@@ -1,0 +1,184 @@
+/* Mapas de Riesgo USB · Piezas propias de una pantalla: administración, importación,
+   ficha del estudiante e inicio de sesión. Solo usa tokens semánticos, salvo los colores del portal
+   en el inicio de sesión (excepción documentada en docs/sistema-de-diseno/pantallas/acceso.md). */
+
+@layer pantallas {
+  /* ---------- Administración: tablas por dominio ----------
+     Cuadrícula 2×2: cada dominio con su encabezado (icono, nombre, una línea y la ayuda «?») y sus tablas,
+     cada una con su icono y cuántos registros tiene. */
+  .dominios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--separacion-tarjetas); }
+  .dominio { margin: 0; padding: 0; }
+  .dominio-cabeza { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-4) var(--esp-4) var(--esp-4) var(--esp-5); border-bottom: var(--borde-fino) solid var(--color-borde); border-radius: var(--radio-lg) var(--radio-lg) 0 0; background: var(--color-superficie-sutil); }
+  .dominio-icono { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--radio-md); background: var(--color-marca); color: var(--neutro-0); }
+  .dominio-icono .icono { width: 22px; height: 22px; }
+  .dominio-titulo { flex: 1; min-width: 0; }
+  .dominio-titulo h2 { margin: 0; font-size: var(--texto-lg); }
+  .dominio-titulo p { margin: 0; color: var(--color-texto-secundario); font-size: var(--texto-md); }
+  .tablas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--esp-2); margin: 0; padding: var(--esp-4) var(--esp-5) var(--esp-5); list-style: none; }
+  .tablas-lista a { display: flex; align-items: center; gap: 10px; min-height: var(--control-alto); padding: 0 var(--esp-2) 0 var(--esp-3); border: var(--borde-fino) solid var(--color-borde); border-radius: var(--radio-lg); color: var(--color-texto); font-weight: var(--peso-medio); text-decoration: none; transition: border-color var(--duracion-rapida) var(--curva-estandar), background-color var(--duracion-rapida) var(--curva-estandar); }
+  .tabla-icono { display: grid; flex: none; place-items: center; color: var(--color-marca); }
+  .tabla-icono .icono { width: var(--icono-md); height: var(--icono-md); }
+  .tabla-nombre { flex: 1; min-width: 0; padding-block: 6px; line-height: 1.25; }
+  .conteo { flex: none; min-width: 28px; padding: 1px 8px; border-radius: var(--radio-pill); background: var(--neutro-100); color: var(--color-texto-secundario); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); text-align: center; font-variant-numeric: tabular-nums; }
+  .tablas-lista .tablas-ir { flex: none; width: var(--icono-sm); height: var(--icono-sm); color: var(--color-texto-secundario); }
+  .tablas-lista a:hover { border-color: var(--color-marca-borde); background: var(--color-marca-suave); color: var(--color-texto); }
+  .tablas-lista a:hover .conteo { background: var(--color-superficie); }
+
+  /* ---------- Importación de reportes: zona de arrastre y vista previa ---------- */
+  .zona-arrastre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-1); min-height: 160px; margin: 0; padding: var(--esp-6); border: 2px dashed var(--color-borde-control); border-radius: var(--radio-lg); background: var(--color-marca-suave); color: var(--color-texto); font-weight: var(--peso-normal); text-align: center; cursor: pointer; transition: background-color var(--duracion-base) var(--curva-estandar), border-color var(--duracion-base) var(--curva-estandar); }
+  .zona-icono { width: 32px; height: 32px; margin-bottom: 6px; color: var(--color-marca); stroke-width: 1.5; transition: translate var(--duracion-base) var(--curva-entrada); }
+  .zona-arrastre strong { font-size: var(--texto-lg); font-weight: var(--peso-medio); }
+  .zona-arrastre span { color: var(--color-texto-secundario); }
+  /* El input cubre la zona: así también acepta archivos soltados aunque no cargue el JavaScript. */
+  .zona-arrastre input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .zona-arrastre.arrastrando, .zona-arrastre:hover { border-color: var(--color-marca); background: var(--color-marca-suave-hover); }
+  .zona-arrastre.arrastrando .zona-icono, .zona-arrastre:hover .zona-icono { translate: 0 -3px; }
+  .zona-arrastre.con-archivos { border-style: solid; }
+  .zona-arrastre:focus-within { outline: var(--borde-foco) solid var(--color-foco); outline-offset: 3px; }
+  .lista-archivos { margin: 10px 0 0; padding: 0; list-style: none; }
+  .lista-archivos li { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-top: 6px; padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-3); border: var(--borde-fino) solid var(--color-borde); border-radius: var(--radio-md); font-size: var(--texto-tabla); overflow-wrap: anywhere; }
+  .lista-archivos li.rechazado { border-color: var(--color-error-borde); background: var(--color-error-fondo); color: var(--color-error-texto); }
+  .lista-archivos .quitar { min-height: var(--control-alto-compacto); margin: 0; padding: 0 var(--esp-3); border-color: var(--color-error-borde); background: var(--color-superficie); color: var(--color-error-solido); font-size: var(--texto-md); }
+  .lista-archivos .quitar:hover { border-color: var(--color-error-solido); background: var(--color-error-fondo); color: var(--color-error-solido); }
+  .contexto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 0; }
+  .contexto dt { color: var(--color-texto-secundario); font-size: var(--texto-sm); font-weight: var(--peso-medio); }
+  .contexto dd { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-weight: var(--peso-medio); overflow-wrap: anywhere; }
+  .contexto dd .icono { width: var(--icono-sm); height: var(--icono-sm); color: var(--color-error-solido); }
+  .contexto + .notice { margin-top: var(--esp-5); }
+
+  /* ---------- Ficha del estudiante: explicación del puntaje por asignatura ---------- */
+  .explicacion { padding: 18px 0; border-top: var(--borde-fino) solid var(--color-borde); }
+  .explicacion:first-child { padding-top: 0; border-top: 0; }
+  .explicacion:last-child { padding-bottom: 0; }
+  .explicacion h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--esp-3); margin: 0 0 var(--esp-2); }
+  .explicacion-puntos { color: var(--color-texto-secundario); font-weight: var(--peso-medio); font-variant-numeric: tabular-nums; }
+  .explicacion ul { margin: 0; padding-left: var(--esp-5); font-size: var(--texto-tabla); line-height: 1.6; }
+  .explicacion li b { font-weight: var(--peso-fuerte); white-space: nowrap; }
+  .explicacion li.sin-puntos { color: var(--color-texto-secundario); }
+
+  @media (max-width: 1023.98px) {
+    .dominios { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Inicio de sesión ----------
+     Tarjeta de portal institucional en dos bandas (cabecera verde con la firma, cuerpo blanco con el formulario),
+     como el portal de estudiantes de la sede Cúcuta. Sus colores propios no pasan a la aplicación. */
+  /* Fondo: trama isométrica de líneas oliva, verde y menta (images/fondo-acceso.svg, generada) sobre su
+     gris claro, que también es el color de la página mientras carga. */
+  body.acceso-fondo { background: #EFF2F0; }
+  .acceso-trama { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .acceso-trama img, .acceso-destellos { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .acceso-trama img { object-fit: cover; }
+  /* Destellos (referencia animada del usuario): una luz verde recorre una arista y se apaga. Cada trazo mide
+     100 (pathLength) y la luz es un guion de unos 165 px; avanza durante el 40 % de su ciclo, a la misma
+     velocidad en todos, y el resto del ciclo queda apagada. Duración y retraso propios: nunca coinciden. */
+  .acceso-destellos path {
+    fill: none;
+    stroke: #D9FFE5;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: var(--guion) 200;
+    stroke-dashoffset: var(--guion);
+    opacity: 0;
+    filter: url(#destello);
+    animation: acceso-destello var(--duracion) linear var(--retraso) infinite;
+  }
+  @keyframes acceso-destello {
+    0% { stroke-dashoffset: var(--guion); opacity: 0; }
+    5%, 32% { opacity: 1; }
+    40%, 100% { stroke-dashoffset: -100; opacity: 0; }
+  }
+  @keyframes acceso-destello-quieto {
+    0%, 50%, 100% { opacity: 0; }
+    20%, 30% { opacity: .55; }
+  }
+  .acceso-pagina { position: relative; display: flex; max-width: none; margin: 0; padding: var(--esp-10) var(--esp-4); }
+  .acceso {
+    width: 100%;
+    max-width: 480px;  /* Mismo ancho que la tarjeta del portal estudiantil (cucuta.unisimon.edu.co/estudiante). */
+    margin: auto;
+    overflow: hidden;
+    border: var(--borde-fino) solid var(--color-borde);
+    border-radius: 16px;  /* Bordes suavizados (pedido del usuario, 2026-11-20). */
+    background: var(--color-superficie);
+    box-shadow: var(--sombra-3);
+    animation: acceso-entrada .7s var(--curva-entrada) both;
+  }
+  @keyframes acceso-entrada { from { transform: translateY(16px); } }
+
+  /* Cabecera: el banner del usuario a todo el ancho de la tarjeta, con su proporción (1024×363). El verde de
+     fondo cubre el espacio mientras la imagen carga. */
+  .acceso-cabecera { background: #0B3A22; }
+  .acceso-banner { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 363; }
+
+  .acceso-cuerpo { padding: 30px 36px 28px; }
+  .acceso-cuerpo h1 { margin: 0 0 22px; color: #4F6B33; font-size: 22px; font-weight: 400; letter-spacing: 0; text-align: center; }
+  .acceso-cuerpo .notice { margin: -6px 0 var(--esp-5); font-size: var(--texto-tabla); line-height: 1.45; }
+
+  .acceso-formulario { display: grid; gap: 18px; }
+  .campo label { margin: 0 0 7px; font-weight: var(--peso-fuerte); }
+  .campo-control { position: relative; }
+  .campo-control input {
+    min-height: var(--control-alto);
+    padding-right: 48px;
+    border-color: #7D9184;
+    border-radius: var(--radio-md);
+    caret-color: var(--color-texto);
+    transition: border-color var(--duracion-rapida) var(--curva-estandar), box-shadow var(--duracion-rapida) var(--curva-estandar);
+  }
+  .campo-control input:hover { border-color: #536A5C; }
+  /* Foco y autocompletado iguales a los del Portal Estudiantil (decisión del usuario): borde azul claro
+     con halo y fondo azul de autocompletado. El contorno transparente reaparece en alto contraste. */
+  .campo-control input:focus { border-color: #80BDFF; outline: 2px solid transparent; box-shadow: 0 0 0 .2rem rgb(0 123 255 / .25); }
+  .campo-control input:-webkit-autofill { box-shadow: 0 0 0 40px #E8F0FE inset; -webkit-text-fill-color: var(--color-texto); }
+  .campo-control input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #E8F0FE inset, 0 0 0 .2rem rgb(0 123 255 / .25); }
+  .campo-icono, .campo-boton svg, .acceso-enviar svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .campo-icono, .campo-boton svg { width: 20px; height: 20px; }
+  .campo-icono { position: absolute; top: 50%; right: 14px; color: var(--color-texto-secundario); pointer-events: none; transition: color var(--duracion-rapida) var(--curva-estandar); translate: 0 -50%; }
+  .campo-icono[hidden] { display: none; }
+  .campo-control:focus-within .campo-icono { color: var(--color-texto); }
+  .campo-boton {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radio-sm);
+    background: none;
+    color: var(--color-texto-secundario);
+    translate: 0 -50%;
+  }
+  .campo-boton:active { background: var(--color-marca-suave); translate: 0 -50%; }
+  .campo-boton[hidden] { display: none; }
+  .campo-boton:hover { background: var(--color-marca-suave); color: var(--color-marca-presionado); }
+  .campo-boton:focus-visible { outline-offset: 0; }
+  .campo-boton .icono-ocultar, .campo-boton[aria-pressed="true"] .icono-mostrar { display: none; }
+  .campo-boton[aria-pressed="true"] .icono-ocultar { display: block; }
+  .campo-boton[aria-pressed="true"] { color: var(--color-marca-presionado); }
+  .campo-aviso { margin: var(--esp-2) 0 0; color: var(--color-aviso-texto); font-size: var(--texto-md); font-weight: var(--peso-medio); line-height: 1.4; }
+  .campo-aviso:empty { display: none; }
+
+  .acceso-enviar { width: 100%; margin-top: 6px; border-radius: var(--radio-md); font-size: var(--texto-base); }
+  .acceso-enviar svg { width: var(--icono-md); height: var(--icono-md); stroke-width: 2; }
+  .acceso-enviar[aria-busy="true"] { background: var(--color-marca-presionado); cursor: progress; }
+  .acceso-ayuda { margin: var(--esp-5) 0 0; color: var(--color-texto-secundario); font-size: var(--texto-md); line-height: 1.5; text-align: center; text-wrap: balance; }
+
+
+  @media (max-width: 479.98px) {
+    .acceso-pagina { padding: var(--esp-4); }
+    .acceso-cuerpo { padding: var(--esp-6) 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .acceso { animation: none; }
+    /* Sin recorridos: la arista entera se enciende y se apaga despacio, en su lugar. */
+    .acceso-destellos path { stroke-dasharray: none; animation-name: acceso-destello-quieto; }
+    .zona-arrastre:hover .zona-icono, .zona-arrastre.arrastrando .zona-icono { translate: none; }
+  }
+}

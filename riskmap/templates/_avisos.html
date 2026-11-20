@@ -1,6 +1,7 @@
-{# Mensajes flash: los errores se anuncian de inmediato; el resto, con cortesía. #}
+{# Mensajes flash con el aviso de su estado: «error», «aviso», «info» o, sin categoría, confirmación. #}
+{% from "_ui.html" import aviso %}
 {% with mensajes = get_flashed_messages(with_categories=true) %}
   {% for categoria, mensaje in mensajes %}
-  <div role="{{ 'alert' if categoria == 'error' else 'status' }}" class="notice {{ 'error' if categoria == 'error' else '' }}">{{ mensaje }}</div>
+  {% call aviso(categoria if categoria in ('error', 'aviso', 'info') else 'exito') %}{{ mensaje }}{% endcall %}
   {% endfor %}
 {% endwith %}

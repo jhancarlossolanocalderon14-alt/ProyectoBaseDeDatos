@@ -1,7 +1,7 @@
 {# Piezas compartidas del mapa de riesgo. El nivel siempre lleva texto, no solo color. #}
 {% from "_ui.html" import icono %}
 
-{% macro nivel(color, nombre) %}<span class="nivel nivel-{{ color }}">{{ nombre }}</span>{% endmacro %}
+{% macro nivel(color, nombre) %}<span class="nivel nivel-{{ color }}">{{ icono('nivel-' ~ color) }}{{ nombre }}</span>{% endmacro %}
 
 {% macro valor(dato, sufijo='') %}{{ (dato ~ sufijo) if dato is not none else '—' }}{% endmacro %}
 
@@ -29,6 +29,7 @@
   <ul class="resumen-niveles">
     {% for color, texto in PARTES %}{% if color != 'sin_datos' or conteo.sin_datos %}
     <li class="resumen-{{ color }}">
+      {{ icono('nivel-' ~ color) }}
       <strong>{{ conteo[color] }}</strong>
       <span>{{ 'sin datos todavía' if color == 'sin_datos' else texto }}</span>
       <small>{{ (conteo[color] * 100 / conteo.total) | round | int }} %</small>

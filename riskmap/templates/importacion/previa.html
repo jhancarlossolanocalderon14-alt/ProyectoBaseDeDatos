@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ui.html" import aviso %}
 {% import "_ui.html" as ui %}
 {% set ETIQUETAS = {"nuevo": "Nuevo", "nuevo_sin_correo": "Nuevo (sin correo)", "vinculado": "Se vincula", "en_grupo": "Ya en el grupo"} %}
 {% set r = resultado.resumen %}
@@ -43,14 +44,13 @@
   </dl>
 
   {% if resultado.avisos %}
-  <div class="notice aviso" role="status">
-    <strong>{{ ui.icono('alerta') }}{{ resultado.avisos | length }} aviso{{ 's' if resultado.avisos | length != 1 }}</strong>
-    <ul>{% for aviso in resultado.avisos %}<li>{{ aviso }}</li>{% endfor %}</ul>
-  </div>
+  {% call aviso('aviso', (resultado.avisos | length) ~ ' aviso' ~ ('s' if resultado.avisos | length != 1 else '')) %}
+    <ul>{% for texto in resultado.avisos %}<li>{{ texto }}</li>{% endfor %}</ul>
+  {% endcall %}
   {% endif %}
 
   {% if not resultado.hay_cambios %}
-    <p class="notice error">Con estos reportes no hay nada que guardar. Revisa los avisos.</p>
+    {% call aviso('error') %}Con estos reportes no hay nada que guardar. Revisa los avisos.{% endcall %}
   {% endif %}
 </section>
 

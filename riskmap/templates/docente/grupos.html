@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "_ui.html" import aviso %}
 {% import "riesgo/_macros.html" as r %}
-{% from "_ui.html" import icono %}
+{% from "_ui.html" import icono, estado_vacio %}
 {% block banda %}
 <div class="banda-cabeza">
   <div class="banda-titulo">
@@ -34,11 +35,12 @@
   </div>
 </section>
 {% else %}
-  <div class="notice">
-    <strong>No tienes grupos asignados.</strong>
+  <section class="card">
+  {% call estado_vacio('grupos', 'Aún no tienes grupos asignados') %}
     <p>Pide al administrador de tu facultad que te asigne como docente en tus grupos.
       Cuando lo haga, aquí verás cada grupo con el nivel de riesgo de sus estudiantes.</p>
-    <p class="notice-detalle">Dato para el administrador: tabla grupo, campo id_docente (tu nombre y correo de la cuenta).</p>
-  </div>
+    <p class="notice-detalle">Dato para el administrador: tabla Grupos, campo Docente (tu nombre y correo de la cuenta).</p>
+  {% endcall %}
+  </section>
 {% endif %}
 {% endblock %}
