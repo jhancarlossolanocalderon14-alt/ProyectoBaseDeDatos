@@ -1,8 +1,8 @@
-# Dependencias de UniAlert (aplicación web, scripts y pruebas).
+# Dependencias de UniAlert (aplicación web y scripts).
 # Instalar con:  python -m pip install -r requirements.txt
 # Probado con Python 3.15 en Windows.
 Flask>=3.1                     # aplicación web (incluye Werkzeug y Jinja2)
 mysql-connector-python>=9.0    # conexión a MySQL / MariaDB
-pandas>=2.2                    # lectura de Excel de estudiantes y calificaciones
+pandas>=2.2                    # lectura y escritura de los Excel de notas
 openpyxl>=3.1                  # lectura y escritura de .xlsx
 pdfplumber>=0.11               # extracción de los reportes PDF del portal
