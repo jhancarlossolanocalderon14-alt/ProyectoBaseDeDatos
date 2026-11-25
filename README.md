@@ -55,6 +55,7 @@ riskmap/                Paquete de la aplicación Flask
 │   ├── matriculas.py      Validación de estudiantes y matrícula en el grupo
 │   ├── calificaciones.py  Notas por corte (una fila por corte en `calificacion`)
 │   ├── inasistencias.py   Faltas por semana y % de inasistencia (PDF o Excel)
+│   ├── panel.py           Cifras del inicio de cada rol
 │   └── schema.py          Metadatos de los formularios CRUD
 ├── routes/             auth · main · admin · docente · importacion · riesgo
 ├── templates/          Plantillas Jinja (_ui.html: iconos, migas y avisos compartidos)
@@ -64,14 +65,12 @@ riskmap/                Paquete de la aplicación Flask
     └── images/         Logo institucional y trama del inicio de sesión
 database/
 ├── uni_alert.sql       Creación de la base, versión 7: 17 tablas, 5 vistas y 3 triggers (modelo abajo)
-└── datos_demo.sql      Datos ficticios para probar (cuentas demo con contraseña Demo2026*)
+└── datos_demo.sql      Datos ficticios: 5 programas, 5 periodos, 314 estudiantes (cuentas demo: Demo2026*)
 scripts/                Herramientas de consola
 ├── migrar_esquema.py        Pasa una base de la versión anterior a la 7 sin perder datos
 ├── pdf_calificaciones.py    PDF de notas → Excel
 ├── pdf_inasistencia.py      PDF de inasistencia → Excel por semanas
-├── cargar_inasistencias.py  Excel por semanas → tabla inasistencia
-└── generar_trama_acceso.py  Dibuja la trama del inicio de sesión y sus destellos
-tests/                  Pruebas automáticas (sin tocar MySQL)
+└── cargar_inasistencias.py  Excel por semanas → tabla inasistencia
 docs/
 ├── enunciado-proyecto-integrador.pdf   Enunciado del proyecto
 └── sistema-de-diseno/
@@ -213,7 +212,9 @@ Si PowerShell bloquea `Activate.ps1`, ejecuta una vez
    Si las tablas ya existen, no vuelvas a importarlo. Ese script **solo crea las tablas,
    vacías**, con la configuración inicial del motor de alertas. Para probar con datos
    ficticios importa luego `database/datos_demo.sql`, o crea una base aparte con
-   `python scripts\migrar_esquema.py --crear uni_alert_demo --demo`.
+   `python scripts\migrar_esquema.py --crear uni_alert_demo --demo`. Los datos demo crean un
+   administrador y un director solo si la base no los tiene, y 12 docentes; las cuentas están al
+   inicio del archivo.
    - **¿Ya tienes una base de la versión anterior?** (La app lo detecta y lo avisa en el
      inicio de sesión.) No borres nada. Primero ensaya la migración, que no cambia tu base:
 
@@ -340,15 +341,6 @@ python scripts\cargar_inasistencias.py datos\reporteInasistencia123_semanas.xlsx
 ```
 El segundo script pide el grupo y guarda las faltas de cada semana y el % de cada
 estudiante. Las semanas que ya estaban cargadas se reemplazan.
-
-## Pruebas
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-Usan una base simulada (SQLite o mocks), así que no modifican MySQL. Si existe un
-reporte real en `datos/`, también se prueba la extracción con él.
 
 ## Privacidad
 

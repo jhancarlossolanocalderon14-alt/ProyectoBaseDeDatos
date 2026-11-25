@@ -17,8 +17,8 @@ carcasa de la aplicación: ni cabecera fija, ni barra lateral, ni encabezado de 
 - **Sin pie:** el pie negro de contacto y portales se quitó (decisión del usuario, 2026-11-19).
 - **Fondo (referencia del usuario, 2026-11-20):** trama isométrica fija de cajas en proyección 2:1,
   con contornos oliva, verde y menta, caras rayadas y caras con tinte verde claro en degradado, sobre
-  gris `#EFF2F0` y un velo claro al centro. Es `static/images/fondo-acceso.svg`, generada con
-  `scripts/generar_trama_acceso.py` (lienzo de 1600×1000, recorte *cover*).
+  gris `#EFF2F0` y un velo claro al centro. Es `static/images/fondo-acceso.svg`
+  (lienzo de 1600×1000, recorte *cover*).
 - **Destellos:** encima de la trama, un SVG en línea con el mismo lienzo y recorte (`slice`) lleva
   9 trazos que siguen aristas de la trama. Una luz verde neón (trazo `#D9FFE5`, halo `#22E36A` y
   resplandor `#4BEF8C`) de unos 165 px recorre cada trazo a ~300 px/s durante el 40 % de su ciclo
